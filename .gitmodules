@@ -2,3 +2,7 @@
 	path = thirdparties/AIHOT
 	url = https://github.com/KKKKhazix/AIHOT.git
 	branch = main
+[submodule "thirdparties/ego-lite"]
+	path = thirdparties/ego-lite
+	url = https://github.com/citrolabs/ego-lite.git
+	branch = main

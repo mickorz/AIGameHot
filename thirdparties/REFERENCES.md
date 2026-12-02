@@ -7,6 +7,7 @@
 | ID | 项目 | 仓库 | 本地路径 | 固定 commit | License | 引入日期 | 复用策略 | 研究目的 |
 |---|---|---|---|---|---|---|---|---|
 | REF-001 | AIHOT | https://github.com/KKKKhazix/AIHOT | thirdparties/AIHOT | 666a67a79da0871f50bb7268e85886c95a25b054 | MIT | 2026-12-02 | 参考架构与方法论，按需复用代码（MIT，保留版权声明） | 本项目的参考基础：借鉴其信源采集、AI 筛选打分、事件聚簇、热度排序与日报生成的整体框架，改造为游戏行业热点平台 |
+| REF-002 | ego-lite | https://github.com/citrolabs/ego-lite | thirdparties/ego-lite | 56589ea8b98fd3b17a5d2316bfd8ff7b803d3293 | MIT | 2026-12-02 | 参考架构与方法论，按需复用代码（MIT，保留版权声明） | AI Agent 驱动的 Web 自动化浏览器：为平台采集类模块与浏览器实机自测工作流提供方法论参考 |
 
 ## Submodule 引入与登记流程
 
