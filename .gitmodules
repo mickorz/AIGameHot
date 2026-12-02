@@ -1,0 +1,4 @@
+[submodule "thirdparties/AIHOT"]
+	path = thirdparties/AIHOT
+	url = https://github.com/KKKKhazix/AIHOT.git
+	branch = main
