@@ -22,6 +22,8 @@ const ROOT = path.resolve(import.meta.dirname, "../..")
 
 // TODO: 按项目实际 packages/* 目录填写（新包必须登记——第二个用例会拦住漏登）
 const LAYERS: Record<string, number> = {
+  contracts: 1,
+  backend: 4,
   // 示例：utils: 1, contracts: 1, core: 2, adapters: 3, services: 4, api: 5
 }
 
