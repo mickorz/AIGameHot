@@ -21,7 +21,7 @@ import { loadStoryDetail, resolveStory } from "@aihot/backend/publication/storie
 
 const T = tag();
 const SOURCE = `test-events-${T}`;
-const FACT_TITLE = `测试事件${T}发布新模型`;
+const FACT_TITLE = `测试事件${T}上线新游戏`;
 
 // The model calls the first candidate the same occurrence (and, asked about a pair, agrees), but
 // only once the test lets it answer; the same stub serves the judge and the review model.
@@ -42,7 +42,7 @@ const provider = await stub(async (_hit, req) => {
   const ids = [...user.matchAll(/【候选 (C\d+)】/g)].map((m) => m[1]!);
   const answer = pair
     ? { a: "发布", b: "发布", relation: pairRelation ?? relation, difference: "", confidence: 0.95 }
-    : { query: "发布新模型", decisions: ids.map((id, index) => ({ id, relation: answerAll || index === 0 ? relation : "UNRELATED", confidence: 0.95, note: "" })), selection: { addsValue: true, reason: "fixture news" } };
+    : { query: "上线新游戏", decisions: ids.map((id, index) => ({ id, relation: answerAll || index === 0 ? relation : "UNRELATED", confidence: 0.95, note: "" })), selection: { addsValue: true, reason: "fixture news" } };
   return { id: "stub", choices: [{ message: { content: JSON.stringify(answer) } }], usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 } };
 });
 for (const name of ["DEEPSEEK", "XIAOMI_MIMO"]) {
@@ -73,10 +73,10 @@ function randomText() {
 
 async function report(suffix: string, title = FACT_TITLE, summary = "摘要", publishedAt = new Date()) {
   const { articleId } = await upsertMaterial({
-    sourceId: SOURCE, url: `https://example.com/events-${T}-${suffix}`, title: `Model launch ${T} ${suffix}`, bodyText: "A new model.", bodyStatus: "ok", via: "fetch", publishedAt,
+    sourceId: SOURCE, url: `https://example.com/events-${T}-${suffix}`, title: `Game launch ${T} ${suffix}`, bodyText: "A new game.", bodyStatus: "ok", via: "fetch", publishedAt,
   });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-            VALUES (${articleId}, 1, 'rule', 'pass', 'ai-models', ${title}, ${summary}, 80, false, ${sql.json({ fact: { title, subject: "测试", action: "发布", object: "模型" } })})`;
+            VALUES (${articleId}, 1, 'rule', 'pass', 'new-games', ${title}, ${summary}, 80, false, ${sql.json({ fact: { title, subject: "测试", action: "上线", object: "游戏" } })})`;
   await publishArticle(articleId);
   return articleId;
 }
@@ -529,7 +529,7 @@ test("ROUNDUP answers describe a pair, not the single query's identity; grounded
   const text = randomText();
   await storyWithRoot(text, "roundup-pair-candidate");
   const id = await report("single-roundup-pair", text, text);
-  await setScope(id, "single", { title: text, subject: "测试", action: "发布", object: "模型", evidence: "A new model.", conditions: [{ text: "仅预览用户", quote: "Preview users only." }] });
+  await setScope(id, "single", { title: text, subject: "测试", action: "上线", object: "游戏", evidence: "A new game.", conditions: [{ text: "仅预览用户", quote: "Preview users only." }] });
   relation = "ROUNDUP";
   try {
     const result = await groupArticle(id);
@@ -538,7 +538,7 @@ test("ROUNDUP answers describe a pair, not the single query's identity; grounded
     assert.equal(fact!.conditions, "仅预览用户");
     const [membership] = await sql`SELECT role, evidence FROM fact_articles WHERE article_id = ${id}`;
     assert.equal(membership!.role, "primary", "T1 comes from tier");
-    assert.equal(membership!.evidence, "A new model.\nPreview users only.");
+    assert.equal(membership!.evidence, "A new game.\nPreview users only.");
   } finally { relation = "SAME_OCCURRENCE"; }
 });
 
@@ -700,9 +700,9 @@ test("long report and fact titles stay complete on stories and story development
   hold = gate();
   hold.open();
   const anchor = randomText();
-  const rootTitle = `${anchor}：研究机构公开完整技术评估报告指出大型推理模型虽在形式化证明取得重要突破但目前仍难以泛化到新领域`;
-  const devTitle = `${anchor}：Gary Marcus 评 Levent Alpöge 借助 Claude 证明黎曼猜想：不是 AI 独立完成，也难以泛化`;
-  const frameTitle = `${randomText()}：研究团队正式公布最新可验证数学推理基准并同步开放全部代码权重与详细评测复现文档供社区独立核验`;
+  const rootTitle = `${anchor}：研究机构公开完整技术评估报告指出网页游戏引擎虽然在网络同步方面取得重要突破但目前仍难以泛化到新玩法领域`;
+  const devTitle = `${anchor}：资深开发者评独立团队借助 Godot 引擎复刻经典赛车玩法：不是引擎独立完成的复刻，也难以泛化到新赛道`;
+  const frameTitle = `${randomText()}：研究团队正式公布最新可验证的网页游戏性能基准并同步开放全部测试用例与详细评测复现文档供社区独立核验`;
   assert.ok(rootTitle.length > 60 && devTitle.length > 60 && frameTitle.length > 60);
 
   const sharedSummary = `${randomText()}${randomText()}${randomText()}${randomText()}${randomText()}`;
@@ -748,7 +748,7 @@ test("long report and fact titles stay complete on stories and story development
 test("concurrent editorial reports of the same new occurrence serialize without duplicate facts or double billing", async () => {
   hold = gate();
   hold.open();
-  const sharedTopic = `${randomText()} 联合发布全新一代多模态推理架构`;
+  const sharedTopic = `${randomText()} 联合发布全新一代多人同步架构`;
   // Seed an unrelated candidate that recalls via shared phrasing so even the first report exercises judgeBatch.
   await storyWithRoot(`${sharedTopic} 早期技术预告`, "conc-prior", new Date(Date.now() - 3600_000));
   const firstId = await report("conc-first", `${sharedTopic} 正式开源公告`, `${sharedTopic} 完整参数与开源协议细节`);

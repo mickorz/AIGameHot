@@ -51,15 +51,15 @@ test("short and multi-term relevance keep cross-field AND and deterministic scor
 });
 
 test("company relevance retains tag-only candidates, boosts and unique totals", async () => {
-  await add("company-both", "openai", "openai", { title: "OpenAI", tags: ["entity:openai"], age: 100 });
-  await add("company-tag", "", "", { tags: ["entity:openai"], noSearchRow: true, age: 1 });
-  await add("company-text", "openai qy", "openai", { title: "OpenAI", age: 60 });
-  await add("company-low", "openai", "", { age: 1 });
-  await add("company-withdrawn", "openai", "openai", { tags: ["entity:openai"], visibility: "withdrawn" });
-  const company = await loadPool(query("OpenAI"));
+  await add("company-both", "poki", "poki", { title: "Poki", tags: ["entity:poki"], age: 100 });
+  await add("company-tag", "", "", { tags: ["entity:poki"], noSearchRow: true, age: 1 });
+  await add("company-text", "poki qy", "poki", { title: "Poki", age: 60 });
+  await add("company-low", "poki", "", { age: 1 });
+  await add("company-withdrawn", "poki", "poki", { tags: ["entity:poki"], visibility: "withdrawn" });
+  const company = await loadPool(query("Poki"));
   assert.deepEqual(company.items.map(item => item.id), ["company-both", "company-tag", "company-text", "company-low"].map(id));
   assert.equal(company.total, 4, "the text-and-tag candidate counts once");
-  const multi = await loadPool(query("openai qy"));
+  const multi = await loadPool(query("poki qy"));
   assert.deepEqual(multi.items.map(item => item.id), [id("company-text")], "only the whole company alias expands the candidates");
 });
 
@@ -76,15 +76,15 @@ test("relevance retains combined filters and literal LIKE characters", async () 
 });
 
 test("search terms split where Han meets a Latin word, not before digits", () => {
-  assert.deepEqual(searchTerms("多模态RAG"), ["多模态", "rag"]);
-  assert.deepEqual(searchTerms("claude code更新 gpt-5 deepseek v4"), ["claude", "code", "更新", "gpt-5", "deepseek", "v4"]);
+  assert.deepEqual(searchTerms("像素WebGL"), ["像素", "webgl"]);
+  assert.deepEqual(searchTerms("shell shockers更新 godot-4 krunker v4"), ["shell", "shockers", "更新", "godot-4", "krunker", "v4"]);
   assert.deepEqual(searchTerms("v4版本"), ["v4", "版本"]);
   assert.deepEqual(searchTerms("10月"), ["10月"]);
 });
 
 test("public search needs a plain Latin term to start a word in the body", async () => {
   await add("kv-word", "", "a kv pipeline");
-  await add("kv-han", "", "多模态kv系统");
+  await add("kv-han", "", "像素kv系统");
   await add("kv-inside", "", "an mkv file");
   await add("kv-direct", "mkv", "");
   const result = await v1Items({ mode: "all", window: "24h", by: "timeline", category: null, q: "kv", limit: 40, cursor: null }, now);

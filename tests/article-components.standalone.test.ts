@@ -6,7 +6,7 @@
 // the paragraphs vanished, and it reads utility classes such as "overflow-hidden" as hidden, so a box of
 // the author's text was dropped (a reader compared a page with its original and found both gone). It reads
 // "media" in a name as a social-media widget, so every box named for what it embeds went with its picture,
-// caption or quotes (anthropic.com, 2026-11-08: 16 pictures on a page, none stored; customer quotes gone).
+// caption or quotes (a game news site, 2026-11-08: 16 pictures on a page, none stored; player quotes gone).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as cheerio from "cheerio";
@@ -46,17 +46,17 @@ test("hidden prompt components remain hidden", () => {
 });
 
 test("comparison panels keep metric headings, model/value relationships and the source note", () => {
-  const panel = (metric: string, values: string[]) => `<section class="comparison-panel"><p class="metric-label">${metric}</p><dl class="comparison-rows">${values.map((value, i) => `<div class="comparison-row"><dt>Model ${i + 1}</dt><dd><span aria-hidden="true">DECORATION</span><span class="result-value">${value}</span></dd></div>`).join("")}</dl><div class="axis" aria-hidden="true">AXIS</div></section>`;
-  const body = extract(`<figure><figcaption>Cleanup comparison</figcaption><div class="comparison-panels">${panel("API cost", ["$109.06", "$15.12", "$5.27"])}${panel("Findings", ["142", "131", "86"])}</div><p>Costs include follow-up turns.</p></figure>`);
+  const panel = (metric: string, values: string[]) => `<section class="comparison-panel"><p class="metric-label">${metric}</p><dl class="comparison-rows">${values.map((value, i) => `<div class="comparison-row"><dt>Game ${i + 1}</dt><dd><span aria-hidden="true">DECORATION</span><span class="result-value">${value}</span></dd></div>`).join("")}</dl><div class="axis" aria-hidden="true">AXIS</div></section>`;
+  const body = extract(`<figure><figcaption>Player count comparison</figcaption><div class="comparison-panels">${panel("Daily players", ["109060", "15120", "5270"])}${panel("Levels", ["142", "131", "86"])}</div><p>Counts are averaged over a week.</p></figure>`);
   const $ = cheerio.load(body.html);
-  assert.deepEqual($("thead th").map((_, el) => $(el).text()).get(), ["", "API cost", "Findings"]);
+  assert.deepEqual($("thead th").map((_, el) => $(el).text()).get(), ["", "Daily players", "Levels"]);
   assert.deepEqual($("tbody tr").toArray().map(el => $(el).children().map((_, cell) => $(cell).text()).get()), [
-    ["Model 1", "$109.06", "142"], ["Model 2", "$15.12", "131"], ["Model 3", "$5.27", "86"],
+    ["Game 1", "109060", "142"], ["Game 2", "15120", "131"], ["Game 3", "5270", "86"],
   ]);
-  assert.match(body.html, /Cleanup comparison/);
-  assert.match(body.html, /Costs include follow-up turns/);
+  assert.match(body.html, /Player count comparison/);
+  assert.match(body.html, /Counts are averaged over a week/);
   assert.doesNotMatch(body.html, /DECORATION|AXIS/);
-  assert.match(bodyToMarkdown(body.html), /\| Model 1 \| \$109.06 \| 142 \|/);
+  assert.match(bodyToMarkdown(body.html), /\| Game 1 \| 109060 \| 142 \|/);
   assert.equal(cheerio.load(extract('<dl><dt>Term</dt><dd>Ordinary definition</dd></dl>').html)("dl").length, 1);
 });
 
@@ -102,11 +102,11 @@ test("a box of the author's text survives classes that only set overflow or scro
 test("a box among the article's paragraphs keeps what it embeds when its name says media; other words still count", () => {
   const quotes = '<div class="PA4F1q_media-column"><section class="_1oJwFW_root"><div class="_1oJwFW_stage"><div class="_1oJwFW_slide"><article class="_16pwma_card"><div class="_16pwma_body"><blockquote class="_16pwma_quote"><p>“In early testing, the model cleared the quality bar you would expect from a higher tier.”</p></blockquote></div></article></div></div></section></div>';
   assert.match(extract(quotes).text, /cleared the quality bar/, "a carousel of customer quotes");
-  const figure = (box: string, caption = "Claude can use dreaming to organize memory.") => `<div class="${box}" data-type="image"><figure class="Duq99q_e-imageWithCaption"><img alt="Diagram of a memory hierarchy" width="3840" height="1754" src="/_next/image?url=https%3A%2F%2Fcdn.publisher.example%2Fimages%2Fmemory.png&amp;w=3840&amp;q=75"><figcaption><div>${caption}</div></figcaption></figure></div>`;
+  const figure = (box: string, caption = "Shell Shockers runs at a steady 60 fps in the browser.") => `<div class="${box}" data-type="image"><figure class="Duq99q_e-imageWithCaption"><img alt="Diagram of a frame-time trace" width="3840" height="1754" src="/_next/image?url=https%3A%2F%2Fcdn.publisher.example%2Fimages%2Fframetime.png&amp;w=3840&amp;q=75"><figcaption><div>${caption}</div></figcaption></figure></div>`;
   for (const box of ["PA4F1q_media-column", "article-media", "media"]) {
     const body = extract(figure(box));
-    assert.match(cheerio.load(body.html)("img").attr("src") ?? "", /memory\.png/, box);
-    assert.match(body.text, /Claude can use dreaming to organize memory/, box);
+    assert.match(cheerio.load(body.html)("img").attr("src") ?? "", /frametime\.png/, box);
+    assert.match(body.text, /Shell Shockers runs at a steady 60 fps in the browser/, box);
   }
   assert.doesNotMatch(extract(figure("sponsor-media", "Brought to you by our partner")).text, /our partner/);
   assert.doesNotMatch(extract(figure("social-media", "Follow us for more")).text, /Follow us/);
@@ -156,7 +156,7 @@ test("a figure in a box among the paragraphs stays with its caption: a caption c
   const hidden = '<div hidden><figure><img src="https://cdn.publisher.example/unseen-1.jpg" alt=""></figure><figure><img src="https://cdn.publisher.example/unseen-2.jpg" alt=""></figure></div>';
   const roles = ["navigation", "dialog"].map((role) => `<div role="${role}"><figure><a href="/${role}-story"><img src="https://cdn.publisher.example/${role}-thumb.jpg" alt=""></a><figcaption>Another story about maintenance</figcaption></figure></div>`).join("");
   // A figure's light and dark versions of one chart (theverge.com): one picture; different pictures sharing a description stay.
-  const themed = extract('<div class="duet--article--article-body-component"><figure class="verge-theme-image"><img class="verge-theme-image__light" src="https://cdn.publisher.example/mentions_LIGHT-MODE.png" alt="Bar graph showing mentions of AI in earnings calls."><img class="verge-theme-image__dark" src="https://cdn.publisher.example/mentions_DARK-MODE.png" alt="Bar graph showing mentions of AI in earnings calls."></figure></div><figure><div class="examples"><img src="https://cdn.publisher.example/car-1.webp" alt="sports car"><img src="https://cdn.publisher.example/car-3.webp" alt="sports car"></div><figcaption>Images the neuron responds to.</figcaption></figure>').html;
+  const themed = extract('<div class="duet--article--article-body-component"><figure class="verge-theme-image"><img class="verge-theme-image__light" src="https://cdn.publisher.example/mentions_LIGHT-MODE.png" alt="Bar graph showing mentions of AI in earnings calls."><img class="verge-theme-image__dark" src="https://cdn.publisher.example/mentions_DARK-MODE.png" alt="Bar graph showing mentions of AI in earnings calls."></figure></div><figure><div class="examples"><img src="https://cdn.publisher.example/car-1.webp" alt="racing screenshot"><img src="https://cdn.publisher.example/car-3.webp" alt="racing screenshot"></div><figcaption>Screenshots the community responds to.</figcaption></figure>').html;
   assert.equal(count(pictures(themed), "mentions_LIGHT-MODE.png"), 1);
   assert.equal(count(pictures(themed), "mentions_DARK-MODE.png"), 0, "the dark theme's version");
   for (const file of ["car-1.webp", "car-3.webp"]) assert.equal(count(pictures(themed), file), 1, file);
@@ -174,11 +174,11 @@ test("a figure in a box among the paragraphs stays with its caption: a caption c
 });
 
 test("words a link keeps for screen readers only are not text; such words elsewhere stay, and a card of another story still goes", () => {
-  const body = extract('<p>Install it from the <a href="https://marketplace.example/">Marketplace<span class="sr-only"> (opens in new tab)</span></a>, then open a file.</p><h2 id="why">Why it matters<a href="#why" class="anchor"><span class="visually-hidden">Link to this section</span></a></h2><p>Teams test whole conversations, not single turns, before they ship an agent to callers.</p><figure><table class="sr-only"><tr><th>Model</th><th>Average</th></tr><tr><td>mammoth-1</td><td>75.2</td></tr></table><figcaption>Average score across three indices</figcaption></figure>');
+  const body = extract('<p>Install it from the <a href="https://marketplace.example/">Marketplace<span class="sr-only"> (opens in new tab)</span></a>, then open a file.</p><h2 id="why">Why it matters<a href="#why" class="anchor"><span class="visually-hidden">Link to this section</span></a></h2><p>Teams test whole conversations, not single turns, before they ship an agent to callers.</p><figure><table class="sr-only"><tr><th>Game</th><th>Average</th></tr><tr><td>Krunker.io</td><td>75.2</td></tr></table><figcaption>Average score across three maps</figcaption></figure>');
   assert.match(body.text, /Install it from the Marketplace\s*, then open a file\./);
   assert.match(body.text, /Why it matters/);
   assert.doesNotMatch(body.text, /opens in new tab|Link to this section/);
-  assert.match(body.text, /mammoth-1[\s\S]*75\.2/, "a chart's values written for screen readers");
+  assert.match(body.text, /Krunker\.io[\s\S]*75\.2/, "a chart's values written for screen readers");
   const card = '<div class="card__image"><a href="https://publisher.example/another-story"><span class="screen-reader-text">A New Map of Empty Space Challenges a Tranquil Picture</span><div class="image"><img width="520" height="292" src="https://cdn.publisher.example/another-story.webp" alt=""></div></a></div>';
   assert.equal(count(pictures(extract(card).html), "another-story.webp"), 0);
 });
@@ -199,7 +199,7 @@ test("a picture in a button that opens it larger stays; a row of picture buttons
   assert.equal(count(srcs, "zoom-in.svg"), 0, "the zoom icon the page hides from screen readers");
   assert.equal(count(srcs, "notification-narrow.png"), 0, "the narrow crop of the same picture");
   assert.doesNotMatch(body.text, /Zoom/);
-  const tabs = '<figure class="c13 wide"><div class="c13-menu"><div class="c13-tabs"><button class="c13-tab"><img src="https://cdn.publisher.example/tab-dogs.jpg" width="224" height="224" alt="">Dogs</button><button class="c13-tab"><img src="https://cdn.publisher.example/tab-cars.jpg" width="224" height="224" alt="">Cars</button></div></div><div class="c13-stage"><img src="https://cdn.publisher.example/stage-dogs.jpg" alt="Neuron 5 on dogs"></div><figcaption>The images that most activate each neuron.</figcaption></figure>';
+  const tabs = '<figure class="c13 wide"><div class="c13-menu"><div class="c13-tabs"><button class="c13-tab"><img src="https://cdn.publisher.example/tab-dogs.jpg" width="224" height="224" alt="">Dogs</button><button class="c13-tab"><img src="https://cdn.publisher.example/tab-cars.jpg" width="224" height="224" alt="">Cars</button></div></div><div class="c13-stage"><img src="https://cdn.publisher.example/stage-dogs.jpg" alt="Slope on the maps tab"></div><figcaption>The screenshots the community upvotes most.</figcaption></figure>';
   const thumbnails = '<figure class="wide"><div class="c3w-stage"><button class="c3w-t"><img src="https://cdn.publisher.example/thumb-1.webp" width="128" height="128" alt=""></button><button class="c3w-t"><img src="https://cdn.publisher.example/thumb-2.webp" width="128" height="128" alt=""></button><button class="c3w-t"><img src="https://cdn.publisher.example/thumb-3.webp" width="128" height="128" alt=""></button></div><figcaption>Squeezing the model step by step.</figcaption></figure>';
   const reactions = '<div class="reactions"><button class="crayons-reaction"><img src="https://cdn.publisher.example/like.svg" width="24" height="24" alt=""></button><button class="crayons-reaction"><img src="https://cdn.publisher.example/fire.svg" width="24" height="24" alt=""></button></div>';
   const listen = '<div><button class="post-action-button"><img src="https://cdn.publisher.example/headphones.svg" alt="">Listen</button></div>';
@@ -213,13 +213,13 @@ test("a picture in a button that opens it larger stays; a row of picture buttons
 
 test("a picture the page writes only for readers without scripts stands in for the placeholders beside it", () => {
   const dato = (name: string, caption: string) => `<div class="d_grid grid-tc_1fr gap_2"><button type="button" aria-haspopup="dialog" class="btn-no-appearance" aria-label="View image"><div class="mx_auto"><figure class="m_[0]"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTM0IiBoZWlnaHQ9IjgxMCI+PC9zdmc+" aria-hidden="true" alt=""><img aria-hidden="true" alt="" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAoHBwgHBgoICA8VDQoLDhgNDQ0NGhENDQ0NFxMZGCIfFhUaHysjJh0oHSEWJDUlKC0vMjIyGSI4PTcwPCsxMi8BCgsLDgwOHA0QFy8dFhwvNS8vLy8vLy8vLy8vLy8vLy8vLy8vLy8vLy8vLy8vLy8vLy8vLy8vLy8vLy8vLy8vL//AABEIABIAGAMBIgACEQEDEQH/xAAaAAACAgMAAAAAAAAAAAAAAAAABAYHAQMF"><noscript><picture><source srcSet="https://cdn.publisher.example/${name}.jpg?fm=webp 1134w" type="image/webp"><img src="https://cdn.publisher.example/${name}.jpg" alt="" width="1134" height="810" loading="lazy"></picture></noscript><figcaption>${caption}</figcaption></figure></div></button></div>`;
-  const wiz = '<figure><div class="relative overflow-hidden rounded-md w-full shadow-md"><div class="z-1"><img aria-hidden="true" alt="" src="data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="><noscript><picture><source srcSet="https://cdn.publisher.example/token-usage.png?fm=webp 1200w" type="image/webp"><img src="https://cdn.publisher.example/token-usage.png" alt="" loading="lazy"></picture></noscript></div></div><figcaption>Breakdown of token usage</figcaption></figure>';
-  const poster = '<figure class="replay" aria-label="Replay of a training run"><div class="replay__stage"></div><noscript><img src="https://cdn.publisher.example/replay-poster.png" alt="The replay of a training run"></noscript></figure>';
-  const body = extract(`${dato("robot-setup", "The physical setup: a robot arm and wooden blocks.")}<p>${prose}</p>${dato("success-rates", "Success rates on three-letter tasks.")}<p>${prose}</p>${wiz}<p>${prose}</p>${poster}`);
+  const wiz = '<figure><div class="relative overflow-hidden rounded-md w-full shadow-md"><div class="z-1"><img aria-hidden="true" alt="" src="data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="><noscript><picture><source srcSet="https://cdn.publisher.example/payload-size.png?fm=webp 1200w" type="image/webp"><img src="https://cdn.publisher.example/payload-size.png" alt="" loading="lazy"></picture></noscript></div></div><figcaption>Breakdown of payload size</figcaption></figure>';
+  const poster = '<figure class="replay" aria-label="Replay of a speedrun"><div class="replay__stage"></div><noscript><img src="https://cdn.publisher.example/replay-poster.png" alt="The replay of a speedrun"></noscript></figure>';
+  const body = extract(`${dato("robot-setup", "The jam setup: a laptop and two gamepads at the booth.")}<p>${prose}</p>${dato("success-rates", "Win rates across three arena maps.")}<p>${prose}</p>${wiz}<p>${prose}</p>${poster}`);
   const srcs = pictures(body.html);
-  for (const file of ["robot-setup.jpg", "success-rates.jpg", "token-usage.png", "replay-poster.png"]) assert.equal(count(srcs, file), 1, file);
+  for (const file of ["robot-setup.jpg", "success-rates.jpg", "payload-size.png", "replay-poster.png"]) assert.equal(count(srcs, file), 1, file);
   assert.equal(srcs.filter((src) => src.startsWith("data:")).length, 0, "no placeholder");
-  assert.match(body.text, /The physical setup: a robot arm and wooden blocks\.[\s\S]*Success rates on three-letter tasks\.[\s\S]*Breakdown of token usage/);
+  assert.match(body.text, /The jam setup: a laptop and two gamepads at the booth\.[\s\S]*Win rates across three arena maps\.[\s\S]*Breakdown of payload size/);
   const shown = '<figure><img src="https://cdn.publisher.example/shown.jpg" alt="Shown"><noscript><img src="https://cdn.publisher.example/shown.jpg" alt="Shown"></noscript></figure>';
   const other = '<noscript><iframe src="https://tags.publisher.example/ns.html"></iframe></noscript><noscript><img src="https://cdn.publisher.example/pixel.gif" width="1" height="1" alt=""></noscript>';
   const kept = pictures(extract(shown + other).html);
@@ -243,9 +243,9 @@ test("a picture the page writes only for readers without scripts stands in for t
 });
 
 test("document theme classes do not remove the article's plain text paragraphs", () => {
-  const introduction = "The update adds new languages and personal context to the assistant. ".repeat(6);
+  const introduction = "The update adds new maps and a personal loadout to the game. ".repeat(6);
   const availability = "Available in supported countries and languages. ".repeat(8);
-  const html = `<html class="no-js globalheader-dark"><head><title>Assistant update</title></head><body><article>
+  const html = `<html class="no-js globalheader-dark"><head><title>Game update</title></head><body><article>
     <div class="body"><div>${introduction}</div><div>${introduction}</div></div>
     <div class="body"><ul><li>${availability}</li></ul></div>
     <div hidden><p>HIDDEN_CONTENT ${prose}</p></div>

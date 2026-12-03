@@ -14,6 +14,12 @@ if (!/_(test|ci)$/.test(database)) {
   throw new Error(`Invariant tests write rows: point DATABASE_URL at a throwaway database named *_test or *_ci (got "${database}")`);
 }
 process.env.AIHOT_CREDENTIALS_DIR = "/nonexistent-test-credentials";
+// Tests must never reach outside (AGENTS.md): drop provider keys inherited from the shell
+// before the stub-specific test values below are applied. Known provider key names only,
+// so unrelated environment variables survive.
+for (const name of ["LLM_API_KEY", "LLM_BASE_URL", "DASHSCOPE_API_KEY", "DASHSCOPE_BASE_URL", "ZHIPU_API_KEY", "GLM_API_KEY", "JINA_API_KEY", "SOCIALDATA_API_KEY", "DAJIALA_API_KEY", "FEISHU_APP_ID", "FEISHU_APP_SECRET", "DINGTALK_ACCESS_TOKEN", "INDEXNOW_KEY", "BAIDU_PUSH_TOKEN"]) {
+  delete process.env[name];
+}
 process.env.SESSION_SECRET ??= "test-session-secret-0123456789";
 process.env.IMG_PROXY_SIGN_SECRET ??= "test-img-secret-0123456789";
 process.env.FEISHU_CONTENT_PUSH_ENABLED = "false";

@@ -223,7 +223,7 @@ test("English cards measure Latin type by the font's own widths", async () => {
 });
 
 test("English cards break between words and cut with an ellipsis, in marks the font sets well", () => {
-  assert.equal(plainEnglish("Anthropic’s “Claude” – Pokémon  "), `Anthropic's "Claude" - Pokemon`);
+  assert.equal(plainEnglish("Poki’s “Krunker” – Pokémon  "), `Poki's "Krunker" - Pokemon`);
   const room = ems("one two three");
   const cut = fitLines("one two three four five six seven eight nine ten", room, 2);
   assert.equal(cut, "one two three four five six…");

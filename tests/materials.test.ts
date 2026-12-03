@@ -132,11 +132,11 @@ test("a listing's trailing live counters are no revision, its prose numbers are"
   assert.equal((await upsertMaterial({ ...listed, excerpt: counted("13002", "2551").replace("TypeScript", "Rust") })).revised, true, "a changed label's text is a change");
   assert.equal((await upsertMaterial({ ...listed, excerpt: counted("13003", "2552").replace("Language: TypeScript", "Language: Rust").replace("2 million", "20 million") })).revised, true, "a number in the prose is a correction");
   const scored = { ...listed, url: `https://example.com/benchmark-${tag()}` };
-  await upsertMaterial({ ...scored, excerpt: "Model benchmark. Accuracy: 90.5" });
-  assert.equal((await upsertMaterial({ ...scored, excerpt: "Model benchmark. Accuracy: 95.2" })).revised, true, "a lone labelled figure is a correction");
+  await upsertMaterial({ ...scored, excerpt: "Play test. Frame rate: 90.5" });
+  assert.equal((await upsertMaterial({ ...scored, excerpt: "Play test. Frame rate: 95.2" })).revised, true, "a lone labelled figure is a correction");
   const labelled = { ...listed, url: `https://example.com/metrics-${tag()}` };
-  await upsertMaterial({ ...labelled, excerpt: "Benchmark. Accuracy: 90 Recall: 80" });
-  assert.equal((await upsertMaterial({ ...labelled, excerpt: "Benchmark. Precision: 90 Recall: 80" })).revised, true, "a changed label is a change");
+  await upsertMaterial({ ...labelled, excerpt: "Play test. Frame rate: 90 Uptime: 80" });
+  assert.equal((await upsertMaterial({ ...labelled, excerpt: "Play test. Load time: 90 Uptime: 80" })).revised, true, "a changed label is a change");
   const encoded = { ...listed, url: `https://example.com/encoded-${tag()}` };
   await upsertMaterial({ ...encoded, excerpt: "A repo. Stars: 100 Forks&#58; 20" });
   assert.equal((await upsertMaterial({ ...encoded, excerpt: "A repo. Stars: 100 Forks: 20" })).revised, false, "a label written as a reference is still that label");
@@ -144,7 +144,7 @@ test("a listing's trailing live counters are no revision, its prose numbers are"
 
 test("an article linking to a tweet is stored separately from the tweet", async () => {
   const tweetId = `9000000000008123456`;
-  const url = `https://x.com/openai/status/${tweetId}`;
+  const url = `https://x.com/poki/status/${tweetId}`;
   const tweet = await upsertMaterial({ sourceId: SOURCE, url, title: "Original tweet", via: "fetch" });
   const article = await upsertMaterial({
     sourceId: OTHER, url: `https://example.com/report-${tag()}?related=${url}`, title: "Independent report", via: "fetch",
@@ -154,7 +154,7 @@ test("an article linking to a tweet is stored separately from the tweet", async 
   assert.equal((await state(tweet.articleId)).title, "Original tweet");
   assert.equal((await state(article.articleId)).title, "Independent report");
   const alias = await upsertMaterial({
-    sourceId: OTHER, url: `https://twitter.com/openai/status/${tweetId}`, title: "Tweet alias", via: "fetch",
+    sourceId: OTHER, url: `https://twitter.com/poki/status/${tweetId}`, title: "Tweet alias", via: "fetch",
   });
   assert.equal(alias.created, false);
   assert.equal(alias.articleId, tweet.articleId);

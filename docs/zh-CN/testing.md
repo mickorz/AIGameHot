@@ -16,7 +16,7 @@
 
 - [ ] `npm run dev:api` 启动无报错，端口监听正常
 - [ ] `npm run dev:worker` 启动无报错
-- [ ] `npm run dev:web` 启动后 `curl http://localhost:3000` 返回页面（非 5xx）
+- [ ] `npm run dev:web` 启动后 `curl http://localhost:8300` 返回页面（非 5xx）
 - [ ] 后台可新增一个信源并手动触发采集
 - [ ] 采集产生的条目进入筛选流程，前台出现热点列表
 

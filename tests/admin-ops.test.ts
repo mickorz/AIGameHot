@@ -145,10 +145,10 @@ test("DingTalk markdown keeps an original link with brackets whole and dates lik
   const { dingtalkMarkdown } = await import("@aihot/backend/notify/dingtalk");
   const { text } = dingtalkMarkdown({
     title: "t", sourceName: "s", published: "11月7日发布", summary: null, reason: null, reasonLabel: "r",
-    articleId: "a1", url: "https://en.wikipedia.org/wiki/Claude_(language_model) x",
+    articleId: "a1", url: "https://en.wikipedia.org/wiki/Shell_Shockers_(video_game) x",
   });
   assert.ok(text.includes("s · 11月7日发布"), text);
-  assert.ok(text.includes("(https://en.wikipedia.org/wiki/Claude_%28language_model%29%20x)"), text);
+  assert.ok(text.includes("(https://en.wikipedia.org/wiki/Shell_Shockers_%28video_game%29%20x)"), text);
 });
 
 test("a push with no DingTalk form records a skip at an enabled DingTalk target", async () => {

@@ -3,7 +3,7 @@
 // - a company topic takes an article about another company that only mentions it (several subjects,
 //   its name nowhere in the title), or drops one about it whose title names it in English, in another
 //   case, next to Chinese text, or only by a product (it is the article's only subject);
-// - a Latin name matches inside another word ("Metadata" is not Meta); a headline naming a company
+// - a Latin name matches inside another word ("Community" is not Unity); a headline naming a company
 //   that is not a subject of the article gets in;
 // - a technical-direction topic stops taking its tags;
 // - withdrawn or not yet released articles appear in a list or a count;
@@ -47,53 +47,53 @@ async function members(slug: string): Promise<string[]> {
 }
 
 test("a company topic takes the articles about it, not the ones that only mention it", async () => {
-  const about = await report({ at: hoursAgo(30), title: `Claude Code 推出插件 ${T}`, subjects: ["anthropic"] });
-  const product = await report({ at: hoursAgo(31), title: `Sonnet 新版上线 ${T}`, subjects: ["anthropic"] });
-  const english = await report({ at: hoursAgo(32), title: `新模型发布 ${T}`, originalTitle: `Anthropic launches a model ${T}`, subjects: ["anthropic", "openai"] });
-  const subpoena = await report({ at: hoursAgo(33), title: `加州检察长向 OpenAI 发出传票 ${T}`, subjects: ["openai", "anthropic", "hugging-face"] });
-  const lowerCase = await report({ at: hoursAgo(34), title: `openai 公布新的安全框架 ${T}`, subjects: ["openai", "anthropic"] });
-  const pact = await report({ at: hoursAgo(35), title: `二十余家科技公司签署安全协议 ${T}`, subjects: ["openai", "anthropic", "google"] });
-  const metadata = await report({ at: hoursAgo(36), title: `Metadata 标准发布，OpenAI 参与 ${T}`, subjects: ["meta", "openai"] });
-  const adjacent = await report({ at: hoursAgo(37), title: `发布Meta的新模型 ${T}`, subjects: ["meta", "openai"] });
-  const headline = await report({ at: hoursAgo(38), title: `Anthropic 被一篇盘点提到 ${T}`, subjects: ["google"] });
-  const agent = await report({ at: hoursAgo(39), title: `智能体框架发布 ${T}`, tags: ["Agent"] });
+  const about = await report({ at: hoursAgo(30), title: `CrazyGames 开新活动页 ${T}`, subjects: ["crazygames"] });
+  const product = await report({ at: hoursAgo(31), title: `Shell Shockers 新版上线 ${T}`, subjects: ["crazygames"] });
+  const english = await report({ at: hoursAgo(32), title: `新游上线公告 ${T}`, originalTitle: `CrazyGames launches a game ${T}`, subjects: ["crazygames", "poki"] });
+  const subpoena = await report({ at: hoursAgo(33), title: `加州检察长向 Poki 发出传票 ${T}`, subjects: ["poki", "crazygames", "itch-io"] });
+  const lowerCase = await report({ at: hoursAgo(34), title: `poki 公布新的分成政策 ${T}`, subjects: ["poki", "crazygames"] });
+  const pact = await report({ at: hoursAgo(35), title: `二十余家游戏公司签署安全协议 ${T}`, subjects: ["poki", "crazygames", "godot"] });
+  const metadata = await report({ at: hoursAgo(36), title: `Community 标准发布，Poki 参与 ${T}`, subjects: ["unity", "poki"] });
+  const adjacent = await report({ at: hoursAgo(37), title: `发布Unity的新游戏 ${T}`, subjects: ["unity", "poki"] });
+  const headline = await report({ at: hoursAgo(38), title: `CrazyGames 被一篇盘点提到 ${T}`, subjects: ["godot"] });
+  const aiTag = await report({ at: hoursAgo(39), title: `AI 关卡生成工具发布 ${T}`, tags: ["AI+游戏"] });
 
-  const anthropic = await members("anthropic");
-  for (const id of [about, product, english]) assert.ok(anthropic.includes(id), "about Anthropic");
-  for (const id of [subpoena, lowerCase, pact, headline]) assert.ok(!anthropic.includes(id), "only mentions Anthropic");
-  const openai = await members("openai");
-  for (const id of [subpoena, lowerCase, metadata]) assert.ok(openai.includes(id), "about OpenAI");
-  for (const id of [english, pact]) assert.ok(!openai.includes(id), "only mentions OpenAI");
-  const meta = await members("meta");
-  assert.ok(meta.includes(adjacent), "Meta next to Chinese text");
-  assert.ok(!meta.includes(metadata), "Metadata is not Meta");
-  assert.ok((await members("agent")).includes(agent), "a technical direction takes its tag");
+  const crazygames = await members("crazygames");
+  for (const id of [about, product, english]) assert.ok(crazygames.includes(id), "about CrazyGames");
+  for (const id of [subpoena, lowerCase, pact, headline]) assert.ok(!crazygames.includes(id), "only mentions CrazyGames");
+  const poki = await members("poki");
+  for (const id of [subpoena, lowerCase, metadata]) assert.ok(poki.includes(id), "about Poki");
+  for (const id of [english, pact]) assert.ok(!poki.includes(id), "only mentions Poki");
+  const unity = await members("unity");
+  assert.ok(unity.includes(adjacent), "Unity next to Chinese text");
+  assert.ok(!unity.includes(metadata), "Community is not Unity");
+  assert.ok((await members("ai-plus-games")).includes(aiTag), "a technical direction takes its tag");
 
   // The article page names the topics it belongs to.
   const topicsOf = async (id: string) => {
     const res = await app.inject({ method: "GET", url: `/api/site/items/${id}` });
     return (JSON.parse(res.body) as { topics: Array<{ slug: string }> }).topics.map((t) => t.slug);
   };
-  assert.deepEqual(await topicsOf(about), ["anthropic", "model-releases"]);
-  assert.deepEqual(await topicsOf(subpoena), ["openai", "model-releases"]);
-  assert.deepEqual(await topicsOf(pact), ["model-releases"]);
-  assert.deepEqual(await topicsOf(agent), ["agent", "model-releases"]);
+  assert.deepEqual(await topicsOf(about), ["crazygames", "new-games"]);
+  assert.deepEqual(await topicsOf(subpoena), ["poki", "new-games"]);
+  assert.deepEqual(await topicsOf(pact), ["new-games"]);
+  assert.deepEqual(await topicsOf(aiTag), ["ai-plus-games", "new-games"]);
 });
 
 test("an article page says which of its tags are a topic's own", async () => {
   // A direction's or a form's tags, and the tag cards show for a company (its subject tag is never shown).
-  const id = await report({ at: hoursAgo(3), title: `Anthropic 开源智能体框架 ${T}`, subjects: ["anthropic", "openai"], tags: ["Agent", "开源/仓库", "Anthropic", "OpenAI", "框架"] });
+  const id = await report({ at: hoursAgo(3), title: `CrazyGames 开源关卡编辑器 ${T}`, subjects: ["crazygames", "poki"], tags: ["AI+游戏", "开发工具", "CrazyGames", "Poki", "编辑器"] });
   const res = await app.inject({ method: "GET", url: `/api/site/items/${id}` });
   const body = JSON.parse(res.body) as { tags: string[]; tagTopics: Record<string, string>; topics: Array<{ slug: string }> };
-  assert.deepEqual(body.tags, ["模型发布", "Agent", "开源/仓库", "Anthropic", "OpenAI", "框架"]);
-  assert.deepEqual(body.tagTopics, { "模型发布": "model-releases", Agent: "agent", "开源/仓库": "open-source", Anthropic: "anthropic", OpenAI: "openai" });
+  assert.deepEqual(body.tags, ["新游上线", "AI+游戏", "开发工具", "CrazyGames", "Poki", "编辑器"]);
+  assert.deepEqual(body.tagTopics, { "新游上线": "new-games", "AI+游戏": "ai-plus-games", "开发工具": "engine-updates", CrazyGames: "crazygames", Poki: "poki" });
   // The company its title does not name is a topic of the tag, not of the article.
-  assert.deepEqual(body.topics.map((t) => t.slug), ["anthropic", "agent", "open-source", "model-releases"]);
+  assert.deepEqual(body.topics.map((t) => t.slug), ["crazygames", "ai-plus-games", "new-games", "engine-updates"]);
 });
 
 test("renaming a company topic keeps its old full name usable for search", async () => {
-  const id = await report({at: hoursAgo(2), title: `Kimi 新模型上线 ${T}`, subjects: ['kimi'], selected: false});
-  for (const query of ['Kimi / 月之暗面', '月之暗面 / Kimi']) {
+  const id = await report({at: hoursAgo(2), title: `CrazyGames 上架新游戏 ${T}`, subjects: ['crazygames'], selected: false});
+  for (const query of ['CrazyGames', 'Crazy Games']) {
     const res = await app.inject({method: 'GET', url: `/api/site/pool?q=${encodeURIComponent(query)}`});
     assert.equal(res.statusCode, 200);
     assert.ok(ids(JSON.parse(res.body).items).includes(id), 'full company names must still find subject-tagged reports');
@@ -101,29 +101,29 @@ test("renaming a company topic keeps its old full name usable for search", async
 });
 
 test("a story page names the topics of its reports", async () => {
-  const launch = await story(`智能体框架 V2 发布 ${T}`);
-  await report({ source: OFFICIAL, at: hoursAgo(26), title: `智能体框架 V2 发布 ${T}`, tags: ["Agent"], fact: await fact(launch.id, "发布 V2") });
-  assert.deepEqual(await topicsOfStory(launch.id), [{ slug: "agent", name: "Agent 智能体" }, { slug: "model-releases", name: "模型发布" }]);
+  const launch = await story(`AI 关卡工具 V2 发布 ${T}`);
+  await report({ source: OFFICIAL, at: hoursAgo(26), title: `AI 关卡工具 V2 发布 ${T}`, tags: ["AI+游戏"], fact: await fact(launch.id, "发布 V2") });
+  assert.deepEqual(await topicsOfStory(launch.id), [{ slug: "ai-plus-games", name: "AI 与游戏" }, { slug: "new-games", name: "新游上线" }]);
 });
 
 test("withdrawn articles stay out of lists and counts", async () => {
-  const kept = await report({ at: hoursAgo(5), title: `Kimi 发布新模型 ${T}`, subjects: ["kimi"] });
-  const withdrawn = await report({ at: hoursAgo(4), title: `Kimi 撤回的消息 ${T}`, subjects: ["kimi"] });
+  const kept = await report({ at: hoursAgo(5), title: `itch.io 上线新游戏 ${T}`, subjects: ["itch-io"] });
+  const withdrawn = await report({ at: hoursAgo(4), title: `itch.io 撤回的消息 ${T}`, subjects: ["itch-io"] });
   await sql`UPDATE publications SET visibility = 'withdrawn' WHERE article_id = ${withdrawn}`;
 
-  const data = await page("kimi");
+  const data = await page("itch-io");
   assert.deepEqual(ids(data.items), [kept]);
   assert.equal(data.topic.total, 1);
-  const summary = (await listTopicSummaries()).topics.find((t) => t.slug === "kimi")!;
-  assert.equal(summary.latest?.title, `Kimi 发布新模型 ${T}`, "the index shows the newest public article");
+  const summary = (await listTopicSummaries()).topics.find((t) => t.slug === "itch-io")!;
+  assert.equal(summary.latest?.title, `itch.io 上线新游戏 ${T}`, "the index shows the newest public article");
 });
 
 test("every topic has a page; unknown topics and pages past the end have none", async () => {
-  const empty = await page("cursor");
+  const empty = await page("gdevelop");
   assert.equal(empty.topic.indexable, false, "a topic without content is not indexed");
   assert.deepEqual(empty.items, []);
   assert.equal(await loadTopicPage("not-a-topic", 1, new Date()), null);
-  assert.equal(await loadTopicPage("cursor", 2, new Date()), null);
+  assert.equal(await loadTopicPage("gdevelop", 2, new Date()), null);
   const index = await app.inject({ method: "GET", url: "/api/site/topics" });
   const body = JSON.parse(index.body) as { groups: Array<{ key: string }>; topics: Array<{ slug: string }> };
   assert.deepEqual(body.groups.map((g) => g.key), ["company", "field", "genre"]);

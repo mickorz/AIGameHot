@@ -112,7 +112,7 @@ async function report(sourceId: string, texts: { title: string; summary: string;
     publishedAt: new Date(Date.now() - 3_600_000),
   });
   await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,tags,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES (${articleId},1,'rule','pass','ai-models',ARRAY['模型发布'],${texts.title},${texts.summary},${texts.reason},88,true)`;
+    VALUES (${articleId},1,'rule','pass','new-games',ARRAY['新游上线'],${texts.title},${texts.summary},${texts.reason},88,true)`;
   if (fact) await sql`INSERT INTO fact_articles (fact_id, article_id, role) VALUES (${fact}, ${articleId}, 'primary')`;
   await publishArticle(articleId, { releasedAt: new Date(Date.now() - 60_000) });
   return articleId;
@@ -134,48 +134,48 @@ before(async () => {
   const media = await source(`测试媒体${T}`, { tier: "T1" });
   const lab = await source(`Example Labs ${T}`);
   const [story] = await sql<{ id: number; public_id: string }[]>`
-    INSERT INTO stories (public_id, title) VALUES (gen_random_uuid(), ${`甲公司新模型事件${T}`}) RETURNING id, public_id::text`;
+    INSERT INTO stories (public_id, title) VALUES (gen_random_uuid(), ${`甲公司新游戏事件${T}`}) RETURNING id, public_id::text`;
   const facts: number[] = [];
   for (const i of [1, 2]) {
-    const [f] = await sql<{ id: number }[]>`INSERT INTO facts (public_id, story_id, title) VALUES (${`f-${T}-${i}`}, ${story!.id}, ${`进展${i}：甲公司宣布新模型`}) RETURNING id`;
+    const [f] = await sql<{ id: number }[]>`INSERT INTO facts (public_id, story_id, title) VALUES (${`f-${T}-${i}`}, ${story!.id}, ${`进展${i}：甲公司宣布新游戏`}) RETURNING id`;
     facts.push(f!.id);
   }
-  const a = await report(media, { title: `甲公司发布新模型${T}`, summary: "甲公司今天发布了新模型，推理速度提升一倍。", reason: "这是今年最重要的发布之一。", original: `Acme releases its new model ${T}` }, facts[0]);
-  const b = await report(lab, { title: `乙实验室评测甲公司新模型${T}`, summary: "乙实验室的评测显示新模型在编码上领先。", reason: "独立评测，数据可信。" }, facts[1]);
+  const a = await report(media, { title: `甲公司发布新游戏${T}`, summary: "甲公司今天上线了新游戏，加载速度提升一倍。", reason: "这是今年最重要的发布之一。", original: `Acme releases its new game ${T}` }, facts[0]);
+  const b = await report(lab, { title: `乙媒体评测甲公司新游戏${T}`, summary: "乙媒体的评测显示新游戏在玩法上领先。", reason: "独立评测，数据可信。" }, facts[1]);
   const gone = await report(lab, { title: `已撤下的报道${T}`, summary: "这条报道后来撤下了。", reason: "撤下前的理由。" });
-  const w = await report(lab, { title: `丁公司发布智能体${T}`, summary: "丁公司发布了新的智能体产品。", reason: "值得关注的产品发布。", original: `Delta ships an agent ${T}` });
+  const w = await report(lab, { title: `丁公司发布AI新玩法${T}`, summary: "丁公司发布了新的AI玩法产品。", reason: "值得关注的新玩法。", original: `Delta ships an AI companion ${T}` });
   // Written in Chinese, readable in full: the English page does not send that body.
   const zhBody = await report(await source(`中文全文媒体${T}`, { fulltext: true }), { title: `中文原文的报道${T}`, summary: "一篇中文写的报道。", reason: "中文报道的理由。", body: "这是中文写的正文。" });
   // A story stands on its own summary while a current report says it word for word.
-  await sql`UPDATE stories SET summary = '甲公司今天发布了新模型，推理速度提升一倍。' WHERE id = ${story!.id}`;
+  await sql`UPDATE stories SET summary = '甲公司今天上线了新游戏，加载速度提升一倍。' WHERE id = ${story!.id}`;
   const now = new Date();
   await sql`INSERT INTO hot_rankings (computed_at, rule_version, entries, published) VALUES (now(), 'test', ${sql.json([{
-    rank: 1, storyId: story!.id, storyPublicId: story!.public_id, title: `甲公司新模型事件${T}`, heat: 10, trend: "new", trendPct: null, badges: ["new"],
+    rank: 1, storyId: story!.id, storyPublicId: story!.public_id, title: `甲公司新游戏事件${T}`, heat: 10, trend: "new", trendPct: null, badges: ["new"],
     participantCount: 2, sourceCount: 2, signalCount: 0, reportCount: 2, sourceNames: [`测试媒体${T}`, `Example Labs ${T}`],
     latestAt: now.toISOString(), firstReportAt: now.toISOString(), representativeItemId: a, representativeUrl: "https://example.com/a", representativeSource: `测试媒体${T}`,
     participants: [{ sourceId: media, name: `测试媒体${T}`, kind: "editorial", tier: "T1" }, { sourceId: lab, name: `Example Labs ${T}`, kind: "editorial", tier: "T2" }],
   }] as never)}, true)`;
   const entry = (itemId: string, title: string, summary: string | null) => ({ itemId, title, summary, sourceId: media, sourceName: `测试媒体${T}`, sourceUrl: "https://example.com/a", firstParty: true, role: "官方" });
   const daily = {
-    lead: { title: "今日头条：甲公司发布新模型", leadParagraph: "甲公司的新模型是今天最受关注的发布。" },
+    lead: { title: "今日头条：甲公司发布新游戏", leadParagraph: "甲公司的新游戏是今天最受关注的上线。" },
     highlights: [a],
     // The second entry was frozen before its report was edited: the issue keeps its own words.
-    sections: [{ key: "new-games", label: "模型发布/更新", items: [entry(a, `甲公司发布新模型${T}`, "甲公司今天发布了新模型，推理速度提升一倍。"), entry(b, "编辑前的旧标题", "编辑前的旧摘要。")] }],
+    sections: [{ key: "new-games", label: "新游上线", items: [entry(a, `甲公司发布新游戏${T}`, "甲公司今天上线了新游戏，加载速度提升一倍。"), entry(b, "编辑前的旧标题", "编辑前的旧摘要。")] }],
     flashes: [],
     metrics: { totalEvents: 2 },
   };
   // A report it named was withdrawn since: the overview is composed by rule, and English pages say it in English.
   const weekly = {
-    headline: "本周头条：甲公司发布新模型", overview: "本周最重要的是甲公司的新模型。",
-    themes: [{ key: "new-games", heading: "新模型密集发布", summary: "这一周有两家公司发布了新模型。", storyRefs: [
-      entry(a, `甲公司发布新模型${T}`, "甲公司今天发布了新模型，推理速度提升一倍。"), entry(gone, `已撤下的报道${T}`, "这条报道后来撤下了。"),
-      entry(w, `丁公司发布智能体${T}`, "丁公司发布了新的智能体产品。"),
+    headline: "本周头条：甲公司发布新游戏", overview: "本周最重要的是甲公司的新游戏。",
+    themes: [{ key: "new-games", heading: "新游密集上线", summary: "这一周有两家公司上线了新游戏。", storyRefs: [
+      entry(a, `甲公司发布新游戏${T}`, "甲公司今天上线了新游戏，加载速度提升一倍。"), entry(gone, `已撤下的报道${T}`, "这条报道后来撤下了。"),
+      entry(w, `丁公司发布AI新玩法${T}`, "丁公司发布了新的AI玩法产品。"),
     ] }],
     metrics: { totalStories: 3 },
   };
   const monthly = {
-    headline: "本月头条：甲公司发布新模型", overview: "这个月最重要的是甲公司的新模型。",
-    themes: [{ key: "new-games", heading: "本月的模型发布", summary: "这个月的模型发布一览。", storyRefs: [entry(a, `甲公司发布新模型${T}`, "甲公司今天发布了新模型，推理速度提升一倍。")] }],
+    headline: "本月头条：甲公司发布新游戏", overview: "这个月最重要的是甲公司的新游戏。",
+    themes: [{ key: "new-games", heading: "本月的新游上线", summary: "这个月的新游上线一览。", storyRefs: [entry(a, `甲公司发布新游戏${T}`, "甲公司今天上线了新游戏，加载速度提升一倍。")] }],
     metrics: { totalStories: 1 },
   };
   for (const [kind, key, content] of [["daily", "2099-01-02", daily], ["weekly", "2099-W01", weekly], ["monthly", "2099-01", monthly]] as const) {
@@ -187,7 +187,7 @@ before(async () => {
     INSERT INTO stories (public_id, title) VALUES (gen_random_uuid(), ${`只有一家报道的事件${T}`}) RETURNING id, public_id::text`;
   const [singleFact] = await sql<{ id: number }[]>`INSERT INTO facts (public_id, story_id, title) VALUES (${`f-${T}-single`}, ${single!.id}, '独家进展') RETURNING id`;
   const only = await report(await source(`独家媒体${T}`), { title: `独家报道${T}`, summary: "独家报道的摘要。", reason: "独家报道的理由。" }, singleFact!.id);
-  const digest = "这件事的 AI 综述：只有一家媒体报道。";
+  const digest = "这件事的综述：只有一家媒体报道。";
   await sql`INSERT INTO story_digests (story_id, version, digest, article_ids, inputs_hash)
             VALUES (${single!.id}, 1, ${digest}, ${[only]}, ${digestInputsHash(await digestReports(sql, [single!.id]))})`;
   await sql`UPDATE stories SET digest = ${digest}, digest_version = 1, digest_updated_at = now() WHERE id = ${single!.id}`;
@@ -209,7 +209,7 @@ const englishAnswers = () => [
   `/api/site/en/items/${site.a}`, `/api/site/en/items/${site.b}`, `/api/site/en/items/${site.zhBody}`, `/api/site/en/items/availability?ids=${site.a},${site.b}`,
   `/api/site/en/stories/${site.story}`, `/api/site/en/stories/${site.single}`, `/api/site/en/stories/${site.story}/followups`,
   `/api/site/en/groups/${site.fact}/reports`, "/api/site/en/stats",
-  "/api/site/en/hot", "/api/site/en/topics", "/api/site/en/topics/model-releases", "/api/site/en/search/suggestions",
+  "/api/site/en/hot", "/api/site/en/topics", "/api/site/en/topics/new-games", "/api/site/en/search/suggestions",
   "/api/site/en/reports/daily", "/api/site/en/reports/daily/latest-page", "/api/site/en/reports/daily/2099-01-02",
   "/api/site/en/reports/daily/navigation/2099-01-02", "/api/site/en/reports/daily/months/2099-01",
   "/api/site/en/reports/weekly/latest-page", "/api/site/en/reports/weekly/2099-W01",
@@ -233,7 +233,7 @@ test("once the worker has run, English answers carry no Chinese the site wrote, 
   for (const url of agentEnglish()) assert.deepEqual(hanIn(await text(url)), [], url);
 
   const item = await get(`/api/site/en/items/${site.a}`);
-  assert.equal(item.title, `${english(`甲公司发布新模型${T}`)} (named after the original)`);
+  assert.equal(item.title, `${english(`甲公司发布新游戏${T}`)} (named after the original)`);
   assert.equal(item.source.name, english(`测试媒体${T}`));
   assert.equal(item.hasTranslation, false);
   const zhBody = await get(`/api/site/en/items/${site.zhBody}`);
@@ -243,7 +243,7 @@ test("once the worker has run, English answers carry no Chinese the site wrote, 
   assert.equal(single.digest, english(site.digest), "an event without a search page of its own reads in English too");
   const weekly = await get("/api/site/en/reports/weekly/2099-W01");
   const named = (zh: string) => `${english(zh)} (named after the original)`;
-  assert.equal(weekly.overview, `This week: 2 top stories. The most watched: ${named(`甲公司发布新模型${T}`)}; ${named(`丁公司发布智能体${T}`)}.`, "the composed overview is said in English");
+  assert.equal(weekly.overview, `This week: 2 top stories. The most watched: ${named(`甲公司发布新游戏${T}`)}; ${named(`丁公司发布AI新玩法${T}`)}.`, "the composed overview is said in English");
   assert.equal(weekly.lead.leadParagraph, weekly.overview);
   assert.equal(weekly.title, `${(await get("/api/site/reports/weekly/2099-W01")).title.split(" ")[0]} Weekly · 2099-W01`);
   const daily = await get("/api/site/en/reports/daily/2099-01-02");
@@ -266,18 +266,18 @@ test("once the worker has run, English answers carry no Chinese the site wrote, 
 });
 
 test("an edited text shows its Chinese, its card with it, until it is translated again", { skip: ENGLISH === null }, async () => {
-  await sql`UPDATE publications SET title = ${`甲公司发布新模型（更正）${T}`} WHERE article_id = ${site.b}`;
+  await sql`UPDATE publications SET title = ${`甲公司发布新游戏（更正）${T}`} WHERE article_id = ${site.b}`;
   const card = async () => (await get("/api/site/en/timeline")).cards.map((c: any) => c.item).find((i: any) => i.id === site.b);
   const stale = await card();
-  assert.equal(stale.title, `甲公司发布新模型（更正）${T}`);
-  assert.equal(stale.summary, "乙实验室的评测显示新模型在编码上领先。", "never half in each language");
+  assert.equal(stale.title, `甲公司发布新游戏（更正）${T}`);
+  assert.equal(stale.summary, "乙媒体的评测显示新游戏在玩法上领先。", "never half in each language");
   await translateEnglish(RUN);
   const fresh = await card();
-  assert.deepEqual([fresh.title, fresh.summary], [english(`甲公司发布新模型（更正）${T}`), english("乙实验室的评测显示新模型在编码上领先。")]);
+  assert.deepEqual([fresh.title, fresh.summary], [english(`甲公司发布新游戏（更正）${T}`), english("乙媒体的评测显示新游戏在玩法上领先。")]);
 });
 
 test("English named after an original title is not shown once that original is withheld, and is made again without it", { skip: ENGLISH === null }, async () => {
-  const title = `甲公司发布新模型${T}`;
+  const title = `甲公司发布新游戏${T}`;
   const [row] = await sql<{ original_of: string | null }[]>`SELECT original_of FROM english_copy WHERE zh = ${title}`;
   assert.equal(row?.original_of, site.a);
   await sql`UPDATE publications SET suppress_original = true, original_title = NULL, body_mode = 'summary', syndicate = false WHERE article_id = ${site.a}`;
@@ -291,7 +291,7 @@ test("English named after an original title is not shown once that original is w
 });
 
 test("English named after an original title is not shown once that article is withdrawn, and is made again without it", { skip: ENGLISH === null }, async () => {
-  const title = `丁公司发布智能体${T}`;
+  const title = `丁公司发布AI新玩法${T}`;
   const [row] = await sql<{ original_of: string | null }[]>`SELECT original_of FROM english_copy WHERE zh = ${title}`;
   assert.equal(row?.original_of, site.w);
   // Withdrawn whole (its original_title kept): the weekly still names it, struck through.
@@ -408,8 +408,8 @@ test("an event's digest or summary its page does not show is never sent", { skip
 
 test("a text goes to the model with its own article: each title a composed overview names, and words met first without one", { skip: ENGLISH === null }, async () => {
   const wanted = await wantedIn((await loadReport("weekly", "2099-W01"))!, englishReport);
-  assert.equal(wanted.get(`甲公司发布新模型${T}`)?.item, site.a, "not the lead's article, nor none");
-  assert.equal(wanted.get(`丁公司发布智能体${T}`)?.item, site.w);
+  assert.equal(wanted.get(`甲公司发布新游戏${T}`)?.item, site.a, "not the lead's article, nor none");
+  assert.equal(wanted.get(`丁公司发布AI新玩法${T}`)?.item, site.w);
   const later = await wantedIn(null, (value, c) => {
     c.one("headline", "先在别处出现的标题", null);
     c.one("headline", "先在别处出现的标题", "item-1");
@@ -437,9 +437,9 @@ test("a new source's name is translated before the texts that mention it, so the
 });
 
 test("a name with nothing to translate reads in English punctuation on English pages, as written on Chinese ones", { skip: ENGLISH === null }, async () => {
-  const id = await report(await source(`Example Wire：AI ${T}`), { title: `丁公司发布新模型${T}`, summary: "丁公司发布了新模型。", reason: "新模型值得一看。" });
-  assert.equal((await get(`/api/site/en/items/${id}`)).source.name, `Example Wire: AI ${T}`);
-  assert.equal((await get(`/api/site/items/${id}`)).source.name, `Example Wire：AI ${T}`);
+  const id = await report(await source(`Example Wire：Game ${T}`), { title: `丁公司发布新游戏${T}`, summary: "丁公司发布了新游戏。", reason: "新游戏值得一看。" });
+  assert.equal((await get(`/api/site/en/items/${id}`)).source.name, `Example Wire: Game ${T}`);
+  assert.equal((await get(`/api/site/items/${id}`)).source.name, `Example Wire：Game ${T}`);
 });
 
 test("an English feed lists only what reads in English, links to the English pages and carries the original text, never Chinese", { skip: ENGLISH === null }, async () => {
@@ -448,7 +448,7 @@ test("an English feed lists only what reads in English, links to the English pag
   const zhWire = await source(`中文转载媒体${T}`, { fulltext: true });
   await sql`UPDATE sources SET syndicate_fulltext = true WHERE id IN (${wire}, ${zhWire})`;
   const original = await report(wire, { title: `己公司发布年度报告${T}`, summary: "己公司发布了年度报告。", reason: "年度报告值得一读。", original: `Ji Corp publishes its annual report ${T}`, body: `The annual report is out, ${T}.` });
-  const zhOriginal = await report(zhWire, { title: `庚公司发布新芯片${T}`, summary: "庚公司发布了新芯片。", reason: "新芯片值得关注。", body: `庚公司的芯片正文${T}。` });
+  const zhOriginal = await report(zhWire, { title: `庚公司发布新引擎${T}`, summary: "庚公司发布了新引擎。", reason: "新引擎值得关注。", body: `庚公司的引擎正文${T}。` });
   const left = await report(await source(`Example Feed ${T}`), { title: `戊公司的消息${T}`, summary: `戊公司的摘要总被漏掉${T}。`, reason: "戊公司的理由。" });
   // Declared English, written in Chinese: its body is not carried in English either.
   const mislabelled = await report(zhWire, { title: `壬公司发布新服务${T}`, summary: "壬公司发布了新服务。", reason: "新服务值得关注。", original: `Ren Corp ships a service ${T}`, body: `这篇正文登记成英文，其实是中文写的${T}。` });
@@ -458,7 +458,7 @@ test("an English feed lists only what reads in English, links to the English pag
   const later = (itemId: string, title: string) => ({ itemId, title, summary: "", sourceId: wire, sourceName: `English Wire ${T}`, sourceUrl: "https://example.com/x", firstParty: false, role: "媒体" });
   await sql`INSERT INTO reports (kind, key, window_start, window_end, content, generated_at) VALUES ('daily', '2099-01-03', now(), now(), ${sql.json({
     lead, highlights: [], flashes: [], metrics: { totalEvents: 2 },
-    sections: [{ key: "new-games", label: "模型发布/更新", items: [later(original, `己公司发布年度报告${T}`), later(zhOriginal, `目录里总被漏掉的条目${T}`)] }],
+    sections: [{ key: "new-games", label: "新游上线", items: [later(original, `己公司发布年度报告${T}`), later(zhOriginal, `目录里总被漏掉的条目${T}`)] }],
   } as never)}, now())`;
   for (const [zh, kind] of [[lead.title, "headline"], [lead.leadParagraph, "text"]]) {
     await sql`INSERT INTO english_copy (zh_hash, zh, kind, en) VALUES (${copyKey(zh!)}, ${zh!}, ${kind!}, ${english(zh!)})`;
@@ -469,7 +469,7 @@ test("an English feed lists only what reads in English, links to the English pag
     assert.match(String(res.headers["content-type"]), /application\/rss\+xml/);
     return res.body;
   };
-  const feeds = Object.fromEntries(await Promise.all(["/feed.xml", "/feed/full.xml", "/feed/all.xml", "/feed/daily.xml", "/feed/weekly.xml", "/feed/monthly.xml", "/feed/category/ai-models.xml"]
+  const feeds = Object.fromEntries(await Promise.all(["/feed.xml", "/feed/full.xml", "/feed/all.xml", "/feed/daily.xml", "/feed/weekly.xml", "/feed/monthly.xml", "/feed/category/new-games.xml"]
     .map(async (path) => [path, await read(`/en${path}`)] as const)));
   for (const [path, xml] of Object.entries(feeds)) {
     assert.match(xml, /<language>en<\/language>/, path);
@@ -478,13 +478,13 @@ test("an English feed lists only what reads in English, links to the English pag
   const full = feeds["/feed/full.xml"]!;
   assert.ok(full.includes(`/en/items/${original}`) && full.includes(english(`己公司发布年度报告${T}`)), "an article in English, linking to its English page");
   assert.ok(full.includes(`The annual report is out, ${T}.`), "the full feed carries the original text");
-  assert.ok(full.includes(`/en/items/${zhOriginal}`) && (await app.inject({ method: "GET", url: "/feed/full.xml" })).body.includes(`庚公司的芯片正文${T}。`), "a body written in Chinese is carried in the Chinese feed only");
+  assert.ok(full.includes(`/en/items/${zhOriginal}`) && (await app.inject({ method: "GET", url: "/feed/full.xml" })).body.includes(`庚公司的引擎正文${T}。`), "a body written in Chinese is carried in the Chinese feed only");
   assert.ok(!feeds["/feed/all.xml"]!.includes(`/items/${left}`) && (await app.inject({ method: "GET", url: "/feed/all.xml" })).body.includes(`/items/${left}`), "an article still in Chinese is left out");
   const item = (xml: string, id: string) => xml.split("<item>").find((x) => x.includes(`/items/${id}<`)) ?? "";
   assert.ok(item(full, mislabelled) && !item(full, mislabelled).includes("content:encoded"), "a body declared English but written in Chinese is not carried");
   const daily = feeds["/feed/daily.xml"]!;
   assert.ok(daily.includes("/en/daily/2099-01-02") && daily.includes(`/en/items/${site.a}`), "an issue links to its English page and its entries' English pages");
-  assert.ok(daily.includes(english("今日头条：甲公司发布新模型")), "its headline in English");
+  assert.ok(daily.includes(english("今日头条：甲公司发布新游戏")), "its headline in English");
   const issue = daily.split("<item>").find((x) => x.includes("/en/daily/2099-01-03<")) ?? "";
   assert.ok(issue.includes(`/en/items/${original}"`) && !issue.includes(`/items/${zhOriginal}"`), "an entry still in Chinese waits; the issue does not");
   assert.ok((await app.inject({ method: "GET", url: "/feed/daily.xml" })).body.includes(`目录里总被漏掉的条目${T}`));
@@ -552,7 +552,7 @@ test("the English pages' share images: articles, posters, issues, events, topics
   const zhCard = await loadItemOgCard(site.a);
   assert.ok(HAN.test(zhCard!.title) && !("lang" in zhCard!), "its Chinese card is as it was");
   const pages = ["/site.png", "/pages/topics.png", ...Object.keys(ENGLISH!.cards).map((name) => `/pages/${name}.png`)];
-  for (const path of [`/items/${site.a}.png`, `/posters/${site.a}.png`, "/reports/daily/2099-01-02.png", "/reports/weekly/2099-W01.png", "/reports/monthly/2099-01.png", `/stories/${site.story}.png`, "/topics/model-releases.png", ...pages]) {
+  for (const path of [`/items/${site.a}.png`, `/posters/${site.a}.png`, "/reports/daily/2099-01-02.png", "/reports/weekly/2099-W01.png", "/reports/monthly/2099-01.png", `/stories/${site.story}.png`, "/topics/new-games.png", ...pages]) {
     const [en, zh] = [await get(`/og/en${path}`), await get(`/og${path}`)];
     assert.equal(en.statusCode, 200, path);
     assert.equal(en.headers["content-type"], "image/png", path);
@@ -576,9 +576,9 @@ test("the English pages' share images: articles, posters, issues, events, topics
 
 test("both searches and public clients match the translated wording, including words split across fields", { skip: ENGLISH === null }, async () => {
   const title = "编辑介绍了协作办法";
-  const summary = "多款模型可以一起工作。";
+  const summary = "多款游戏可以一起联机。";
   const id = await report(await source("Example Wire"), { title, summary, reason: "这有新意。" });
-  for (const [zh, en, kind] of [[title, "Editor shares a method", "headline"], [summary, "For coordinating several models", "text"]] as const) {
+  for (const [zh, en, kind] of [[title, "Editor shares a method", "headline"], [summary, "For coordinating several games", "text"]] as const) {
     await sql`INSERT INTO english_copy (zh_hash, zh, kind, en, original_of) VALUES (${copyKey(zh)}, ${zh}, ${kind}, ${en}, ${id})`;
   }
   const query = new URLSearchParams({ q: "editor shares a method for coordinating" });
@@ -591,13 +591,13 @@ test("both searches and public clients match the translated wording, including w
   }
   for (const lang of ["zh", "en"]) assert.equal((await get(`/api/v1/items?mode=all&${query}&lang=${lang}`)).items[0].id, id);
   assert.equal((await get("/api/site/en/pool?q=coordinating&tab=relevance")).items[0].id, id);
-  for (const [prefix, expected] of [["", [title, summary]], ["/en", ["Editor shares a method", "For coordinating several models"]]] as const) {
+  for (const [prefix, expected] of [["", [title, summary]], ["/en", ["Editor shares a method", "For coordinating several games"]]] as const) {
     const current = (await get(`/api/site${prefix}/items/availability?ids=${id}`))[id];
     assert.deepEqual([current.title, current.summary], expected);
   }
   await sql`UPDATE publications SET suppress_original = true WHERE article_id = ${id}`;
-  assert.equal((await get("/api/site/en/pool?q=coordinating+models")).total, 0);
-  assert.deepEqual((await get("/api/v1/items?mode=all&q=coordinating+models&lang=en")).items, []);
+  assert.equal((await get("/api/site/en/pool?q=coordinating+games")).total, 0);
+  assert.deepEqual((await get("/api/v1/items?mode=all&q=coordinating+games&lang=en")).items, []);
 });
 
 test("a historical daily with a renamed section still resolves English labels via section.key across all outlets without leaking key in v1 JSON", { skip: ENGLISH === null }, async () => {
@@ -610,8 +610,8 @@ test("a historical daily with a renamed section still resolves English labels vi
     lead: { title: renamed, leadParagraph: renamedLead },
     highlights: [item],
     sections: [
-      { key: "new-games", label: "历史旧模型栏目", items: [entry] },
-      { label: "产品发布/更新", items: [entry] },
+      { key: "new-games", label: "历史旧栏目", items: [entry] },
+      { label: "平台动态", items: [entry] },
     ],
     flashes: [],
     metrics: { totalEvents: 1 },
@@ -632,7 +632,7 @@ test("a historical daily with a renamed section still resolves English labels vi
   const agentMd = await text("/api/v1/agent/daily/2099-01-04?lang=en");
   assert.ok(agentMd.includes("Model releases & updates"), agentMd);
   assert.ok(agentMd.includes("Product launches & updates"), agentMd);
-  assert.ok(!agentMd.includes("历史旧模型栏目"));
+  assert.ok(!agentMd.includes("历史旧栏目"));
 
   const mcp = await tool(MCP_TOOL_NAMES.daily, { date: "2099-01-04", lang: "en" });
   assert.ok(mcp.content[0]!.text.includes("Model releases & updates"));
@@ -643,5 +643,5 @@ test("a historical daily with a renamed section still resolves English labels vi
   const issueXml = feed.split("<item>").find((x) => x.includes("/en/daily/2099-01-04<")) ?? "";
   assert.ok(issueXml.includes("Model releases &amp; updates"), issueXml);
   assert.ok(issueXml.includes("Product launches &amp; updates"), issueXml);
-  assert.ok(!issueXml.includes("历史旧模型栏目"));
+  assert.ok(!issueXml.includes("历史旧栏目"));
 });

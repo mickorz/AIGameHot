@@ -14,6 +14,14 @@ import path from "node:path";
 import { after, beforeEach, test } from "node:test";
 import { promisify } from "node:util";
 import sharp from "sharp";
+
+// Backup tests shell out to the real pg_dump; on machines without it (Windows without
+// PostgreSQL client tools in PATH) they cannot run, so they all skip.
+const pgDump = await new Promise<string | null>((resolve) => {
+  const child = spawn("pg_dump", ["--version"], { stdio: "ignore" });
+  child.on("error", () => resolve(null));
+  child.on("exit", (code) => resolve(code === 0 ? "pg_dump" : null));
+});
 import { config } from "@aihot/backend/config";
 import { closeDb, sql } from "@aihot/backend/db";
 import { runBackup } from "@aihot/backend/operations/backup";
@@ -76,7 +84,7 @@ async function extractSavedFiles() {
   return { destination, data };
 }
 
-test("a real paired restore opens a feedback screenshot when forwarding is disabled and uploads are absent", async () => {
+test("a real paired restore opens a feedback screenshot when forwarding is disabled and uploads are absent", { skip: !pgDump }, async () => {
   const content = `Fictional backup feedback ${T}`;
   const { id } = await submitFeedback({ content, screenshot: { mime: "image/png", data: PNG }, ip: "203.0.113.220", userAgent: `test-${T}` });
   const [before] = await sql`SELECT screenshot_key, forward_error FROM feedback WHERE id = ${id}`;
@@ -127,7 +135,7 @@ async function save(relative: string, data = PNG) {
   await writeFile(file, data);
 }
 
-test("raw analytics events stay out of the dump, every other table's rows go in", async () => {
+test("raw analytics events stay out of the dump, every other table's rows go in", { skip: !pgDump }, async () => {
   // The privacy notice keeps raw analytics events 30 days; a backup lives up to 100.
   await runBackup(NOW);
   const dump = objects.get(`monthly/${stem}-202611010400.dump`);
@@ -144,7 +152,7 @@ test("raw analytics events stay out of the dump, every other table's rows go in"
   if (visitors) assert.match(stdout, / TABLE DATA public visitor_states /);
 });
 
-test("both attachment roots restore nested paths and bytes, without caches or previous backups", async () => {
+test("both attachment roots restore nested paths and bytes, without caches or previous backups", { skip: !pgDump }, async () => {
   const upload = Buffer.from("fictional uploaded file");
   await save("uploads/nested/user-file.bin", upload);
   await save("feedback-screenshots/local.png");
@@ -162,7 +170,7 @@ test("both attachment roots restore nested paths and bytes, without caches or pr
 
 // One root present and the other absent is the first test (screenshots kept, uploads absent).
 for (const dirs of [[], ["uploads", "feedback-screenshots"], ["uploads/empty/nested"]]) {
-  test(`missing/empty roots produce only the database backup: ${dirs.join("+") || "neither"}`, async () => {
+  test(`missing/empty roots produce only the database backup: ${dirs.join("+") || "neither"}`, { skip: !pgDump }, async () => {
     for (const dir of dirs) await mkdir(path.join(config.dataDir, dir), { recursive: true });
     const summary = await runBackup(NOW);
     assert.equal(summary.uploaded, true);
@@ -172,7 +180,7 @@ for (const dirs of [[], ["uploads", "feedback-screenshots"], ["uploads/empty/nes
   });
 }
 
-test("an unreadable upload directory cannot become a successful empty backup", async () => {
+test("an unreadable upload directory cannot become a successful empty backup", { skip: !pgDump }, async () => {
   assert.equal((await runBackup(NOW)).uploaded, true);
   const shipped = objects.size;
   await symlink("uploads", path.join(config.dataDir, "uploads")); // ELOOP, without depending on root/permission behavior
@@ -183,7 +191,7 @@ test("an unreadable upload directory cannot become a successful empty backup", a
   assert.match(after!.value.filesError, /ELOOP/);
 });
 
-test("unreadable nested directories still ship the database and fail the attachment backup", { skip: process.getuid?.() === 0 }, async () => {
+test("unreadable nested directories still ship the database and fail the attachment backup", { skip: !pgDump || process.getuid?.() === 0 }, async () => {
   await save("uploads/restricted/file.txt", Buffer.from("fixture"));
   const directory = path.join(config.dataDir, "uploads/restricted");
   await chmod(directory, 0);
@@ -221,7 +229,7 @@ exec "$BACKUP_TEST_TAR" "$@"
   }
 }
 
-test("packing retries once and a successful retry preserves the screenshot", async () => {
+test("packing retries once and a successful retry preserves the screenshot", { skip: !pgDump || process.platform === "win32" }, async () => {
   await save("feedback-screenshots/retry.png");
   await withPackingFailures(1, async count => {
     assert.equal((await runBackup(NOW)).uploaded, true);
@@ -231,7 +239,7 @@ test("packing retries once and a successful retry preserves the screenshot", asy
   assert.deepEqual(await readFile(path.join(data, "feedback-screenshots/retry.png")), PNG);
 });
 
-test("persistent packing failure still sends the database and reports incomplete backup", async () => {
+test("persistent packing failure still sends the database and reports incomplete backup", { skip: !pgDump || process.platform === "win32" }, async () => {
   await save("feedback-screenshots/failure.png");
   await withPackingFailures(2, async count => {
     await assert.rejects(runBackup(NOW), /database backed up, but the file archive failed: fictional packing failure/);
@@ -247,14 +255,14 @@ test("persistent packing failure still sends the database and reports incomplete
   assert.deepEqual(await readFile(path.join(config.dataDir, "feedback-screenshots/failure.png")), PNG);
 });
 
-test("local retention keeps the latest dump/archive pair without deleting source attachments", async () => {
+test("local retention keeps the latest dump/archive pair without deleting source attachments", { skip: !pgDump || process.platform === "win32" }, async () => {
   await save("feedback-screenshots/retained.png");
   for (const day of [1, 2, 3, 4]) await runBackup(new Date(`2026-11-0${day}T04:00:00Z`));
   assert.deepEqual((await readdir(path.join(config.dataDir, "backups"))).sort(), [`${stem}-202611040400.dump`, `${stem}-files-202611040400.tar.gz`].sort());
   assert.deepEqual(await readFile(path.join(config.dataDir, "feedback-screenshots/retained.png")), PNG);
 });
 
-test("a failed database dump keeps connection credentials out of argv and the reported error", async () => {
+test("a failed database dump keeps connection credentials out of argv and the reported error", { skip: !pgDump || process.platform === "win32" }, async () => {
   const bin = path.join(config.dataDir, "dump-bin");
   await mkdir(bin);
   const captured = path.join(bin, "invocation.json");
@@ -299,8 +307,10 @@ process.exit(2);
 
 // A release must let the real dump/archive finish and record its uploaded pair before the worker exits.
 // Killing every process with SIGTERM used to interrupt pg_dump (and make tar need a second attempt).
+// Windows cannot exec the '#!/bin/sh' fake pg_dump/tar binaries these tests install, and the
+// spawned processes hang instead of failing fast; the shutdown-drain behaviour is unix-only here.
 for (const phase of ["pg_dump", "tar"] as const) {
-  test(`worker stop drains a real ${phase} without terminating or restarting it`, { timeout: 30_000 }, async () => {
+  test(`worker stop drains a real ${phase} without terminating or restarting it`, { timeout: 30_000, skip: process.platform === "win32" }, async () => {
     const locked = await sql.reserve();
     await sql`CREATE TABLE IF NOT EXISTS backup_shutdown_probe (id integer)`;
     await locked`BEGIN`;
@@ -373,7 +383,7 @@ for (const phase of ["pg_dump", "tar"] as const) {
   });
 }
 
-test("a real dump preserves libpq query parameter escaping", async () => {
+test("a real dump preserves libpq query parameter escaping", { skip: !pgDump || process.platform === "win32" }, async () => {
   const originalUrl = config.databaseUrl;
   config.databaseUrl = `${originalUrl}${originalUrl.includes("?") ? "&" : "?"}options=-c%20statement_timeout%3D0&application_name=fictional%2Bbackup`;
   try { assert.equal((await runBackup(NOW)).uploaded, true); }

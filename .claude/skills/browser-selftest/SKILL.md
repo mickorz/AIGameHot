@@ -51,7 +51,7 @@ irm https://raw.githubusercontent.com/leeguooooo/chrome-use/main/install.ps1 | i
 <!-- 按项目实际替换：下面三条是 AIGameHot 的真实命令与地址 -->
 ```bash
 npm run dev:web &> dev-examples/dev-web.log &                       # 起服务（后台 + 日志落盘）
-curl -s -m 3 http://localhost:3000           # 健康检查 / 首页探活，期望非 5xx
+curl -s -m 3 http://localhost:8300           # 健康检查 / 首页探活，期望非 5xx
 ```
 
 注意：**长驻服务是 watch 模式（tsx watch / vite）时，改了服务端代码要确认已重启**——
@@ -67,7 +67,7 @@ curl 传含中文的 JSON body 必须用文件（`--data-binary @file`，直传 
 ### 3. 打开页面（先确认 URL）
 
 ```bash
-chrome-use open "http://localhost:3000"
+chrome-use open "http://localhost:8300"
 ```
 
 **坑：有的应用启动会恢复上次状态**——整页加载可能被拉回上次的页面，误判为路由

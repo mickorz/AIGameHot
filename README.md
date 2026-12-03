@@ -32,7 +32,7 @@ npm run dev:web               # 起前台
 npm run dev:api               # 起 API
 ```
 
-打开 http://localhost:3000 查看热点与日报。
+打开 http://localhost:8300 查看热点与日报。
 
 ## 目录结构
 

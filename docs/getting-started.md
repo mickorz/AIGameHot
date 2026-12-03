@@ -21,7 +21,7 @@ npm run db:migrate                        # 初始化数据库表结构
 ## Verify
 
 ```bash
-curl -s http://localhost:3000    # dev 服务起后期望返回页面（非 5xx）
+curl -s http://localhost:8300    # dev 服务起后期望返回页面（非 5xx）
 ```
 
 ## First Run
@@ -32,7 +32,7 @@ npm run dev:worker   # 采集/精选任务进程
 npm run dev:web      # 前台站点
 ```
 
-打开 http://localhost:3000，看到游戏行业热点列表即为跑通。首次运行需先在后台配置游戏行业信源，等待一轮采集与精选完成后即可看到内容。
+打开 http://localhost:8300，看到游戏行业热点列表即为跑通。首次运行需先在后台配置游戏行业信源，等待一轮采集与精选完成后即可看到内容。
 
 ## Next Steps
 
