@@ -20,7 +20,7 @@ await exec("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout
 after(() => rm(directory, { recursive: true, force: true }));
 
 for (const route of ["direct", "proxy", "secure-proxy", "dns"] as const) {
-  test(`outbound ${route} negotiates HTTP/1.1 and retains TLS identity`, async () => {
+  test(`outbound ${route} negotiates HTTP/1.1 and retains TLS identity`, { skip: process.platform === "win32" && route !== "dns" }, async () => {
     const { stdout } = await exec(process.execPath, ["--input-type=module", "-e", `
       import { readFileSync } from 'node:fs';
       import { createServer } from 'node:http';

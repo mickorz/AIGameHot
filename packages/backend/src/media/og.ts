@@ -302,7 +302,12 @@ async function render(file: string, size: { width: number; height: number }, tre
   }
   const svg = await satori(await tree() as never, { ...size, fonts: await fonts() });
   const png = await sharp(Buffer.from(svg)).png(OG_PNG).toBuffer();
-  await mkdir(CACHE_DIR, { recursive: true });
+  // Concurrent renders race on first creation: recursive mkdir may hit EEXIST on Windows when the
+  // other render created the cache dir between the exists-check and the create. That is the
+  // recursive contract working; every other error (permissions, path) still throws.
+  await mkdir(CACHE_DIR, { recursive: true }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "EEXIST") throw error;
+  });
   const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
   await writeFile(tmp, png);
   await rename(tmp, file);
