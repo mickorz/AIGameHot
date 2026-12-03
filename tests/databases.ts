@@ -105,7 +105,18 @@ if (process.env.NODE_TEST_CONTEXT && isMainThread) {
     await import("./standalone.ts");
   } else {
     const copy = `${name}_f${process.pid}_${suffix}`;
-    await onServer((db) => db`CREATE DATABASE ${db(copy)} TEMPLATE ${db(name)}`);
+    // PostgreSQL allows a single connection to a template database while it is copied, so parallel
+    // test files must not run CREATE DATABASE ... TEMPLATE at once: on slow filesystems (Windows)
+    // the copies overlap and one side fails with the template in use. Serialize them per template.
+    await onServer(async (db) => {
+      const [{ key }] = await db<{ key: number }[]>`SELECT hashtext(${name}) AS key`;
+      await db`SELECT pg_advisory_lock(${key})`;
+      try {
+        await db`CREATE DATABASE ${db(copy)} TEMPLATE ${db(name)}`;
+      } finally {
+        await db`SELECT pg_advisory_unlock(${key})`;
+      }
+    });
     process.env.DATABASE_URL = urlOf(copy);
   }
   const scratch = mkdtempSync(path.join(tmpdir(), scratchPrefix(process.ppid)));
