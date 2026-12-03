@@ -25,3 +25,7 @@ apps/web/.react-router/
 # 字体包解包（源自 AIHOT，docs/customize.md）
 package/
 fontsource-noto-sans-sc-*.tgz
+
+# dev-examples 运行产物（日志等），脚本本身入库
+dev-examples/*.log
+dev-examples/*-shots/
