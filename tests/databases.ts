@@ -112,6 +112,8 @@ if (process.env.NODE_TEST_CONTEXT && isMainThread) {
       const [{ key }] = await db<{ key: number }[]>`SELECT hashtext(${name}) AS key`;
       await db`SELECT pg_advisory_lock(${key})`;
       try {
+        // Windows reuses pids quickly: a copy left by a dead process with the same pid must go.
+        await db`DROP DATABASE IF EXISTS ${db(copy)} WITH (FORCE)`;
         await db`CREATE DATABASE ${db(copy)} TEMPLATE ${db(name)}`;
       } finally {
         await db`SELECT pg_advisory_unlock(${key})`;
