@@ -14,7 +14,13 @@
         ],
         "_aihot": {
           "initialBackfillLimit": 8
-        }
+        },
+        "detail": {
+          "publishedAtRegex": "\"datePublished\":\"([^\"]+)\"",
+          "publishedAtAuthoritative": true,
+          "maxFetches": 20
+        },
+        "publishedAfter": "2025-06-01T00:00:00Z"
       },
       "tier": "T1",
       "owner_entity_id": "itch-io",
@@ -38,7 +44,16 @@
         ],
         "_aihot": {
           "initialBackfillLimit": 8
-        }
+        },
+        "denyUrlPrefixes": [
+          "https://poki.com/blog/insights"
+        ],
+        "detail": {
+          "publishedAtRegex": "\\\"datePublished\\\":\\\"([^\"]+)\\\"",
+          "publishedAtAuthoritative": true,
+          "maxFetches": 20
+        },
+        "publishedAfter": "2025-06-01T00:00:00Z"
       },
       "tier": "T1",
       "owner_entity_id": "poki",
@@ -62,7 +77,16 @@
         ],
         "_aihot": {
           "initialBackfillLimit": 8
-        }
+        },
+        "denyUrlPrefixes": [
+          "https://gdevelop.io/blog/category/"
+        ],
+        "detail": {
+          "publishedAtRegex": "([A-Z][a-z]{2,8} \\d{1,2}, 20\\d{2})",
+          "publishedAtAuthoritative": true,
+          "maxFetches": 20
+        },
+        "publishedAfter": "2025-06-01T00:00:00Z"
       },
       "tier": "T1",
       "owner_entity_id": "gdevelop",
