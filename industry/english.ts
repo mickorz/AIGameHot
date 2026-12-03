@@ -6,72 +6,57 @@ type CategoryKey = (typeof CATEGORIES)[number]["key"];
 
 /** 类别：筛选标签、分类 RSS 标题、日报栏目。 */
 export const CATEGORY_EN: Record<CategoryKey, { label: string; feedLabel: string; section: string }> = {
-  "ai-models": { label: "Models", feedLabel: "AI Models", section: "Model releases & updates" },
-  "ai-products": { label: "Products", feedLabel: "AI Products", section: "Product launches & updates" },
+  "new-games": { label: "New Games", feedLabel: "New Games", section: "New game releases" },
+  platform: { label: "Platforms", feedLabel: "Platform News", section: "Platform news" },
   industry: { label: "Industry", feedLabel: "Industry News", section: "Industry news" },
-  paper: { label: "Papers", feedLabel: "Papers", section: "Research papers" },
+  tech: { label: "Tech & Engines", feedLabel: "Tech & Engines", section: "Tech & engines" },
   tip: { label: "Tutorials", feedLabel: "Tutorials", section: "Tips & opinions" },
   opinion: { label: "Opinion", feedLabel: "Opinion", section: "Tips & opinions" },
 };
 
 /** 标签（含 TAG_DISPLAY 里给读者看的短词）。 */
 export const TAG_EN: Record<string, string> = {
-  产品更新: "Product updates", 模型发布: "Model releases", "论文/研究": "Research", 论文: "Papers", "开源/仓库": "Open source", 开源: "Open source",
-  "教程/实践": "Tutorials", 教程: "Tutorials", "现象/趋势": "Trends", 趋势: "Trends", 大佬观点: "Opinion", "评测/基准": "Benchmarks", 评测: "Benchmarks",
-  "安全/对齐": "Safety", 安全: "Safety", 行业动态: "Industry", "政策/监管": "Policy", 政策: "Policy", "非AI/通用工具": "General tools", 其他: "Other",
-  Agent: "Agents", 编码: "Coding", 推理: "Reasoning", 多模态: "Multimodal", 语音: "Voice", 视频: "Video", 图像生成: "Image generation", RAG: "RAG",
-  端侧: "On-device", "数据/训练": "Data & training", 数据与训练: "Data & training", 搜索: "Search", "部署/工程": "Engineering", 工程部署: "Engineering",
-  开源生态: "Open source", 具身智能: "Embodied AI", "MCP/工具调用": "MCP & tool use", "MCP 与工具调用": "MCP & tool use",
+  新游上线: "New games", "游戏更新": "Game updates", 平台动态: "Platforms", "行业动态": "Industry", "政策/监管": "Policy", 政策: "Policy",
+  "市场/数据": "Market data", 市场: "Market", "技术/引擎": "Tech & engines", 技术: "Tech", "开发工具": "Dev tools",
+  "教程/实践": "Tutorials", 教程: "Tutorials", "现象/趋势": "Trends", 趋势: "Trends", "观点评论": "Opinion",
+  "非游戏/通用工具": "General tools", 其他: "Other",
+  "休闲游戏": "Casual", "超休闲": "Hyper-casual", "独立游戏": "Indie", "IO游戏": ".io games", "多人在线": "Multiplayer",
+  "3D": "3D", "2D": "2D", "像素": "Pixel art", WebGL: "WebGL", WebAssembly: "WebAssembly", Unity: "Unity", Godot: "Godot",
+  Construct: "Construct", GDevelop: "GDevelop", "移动端适配": "Mobile", "变现/广告": "Monetization", 变现: "Monetization",
+  "运营/社区": "Operations", 运营: "Operations", "AI+游戏": "AI & games",
+  Poki: "Poki", CrazyGames: "CrazyGames", "itch.io": "itch.io", Newgrounds: "Newgrounds", "Yandex Games": "Yandex Games",
+  Voodoo: "Voodoo",
 };
 
 /** 主题（topics.json 的 slug）：名字和一句话介绍。 */
 export const TOPIC_EN: Record<string, { name: string; definition: string }> = {
-  openai: { name: "OpenAI / ChatGPT", definition: "The latest on GPT models, ChatGPT and Sora, plus OpenAI's strategy and people." },
-  anthropic: { name: "Anthropic / Claude", definition: "Claude models, Claude Code and Anthropic's products, research and company news." },
-  google: { name: "Google / Gemini", definition: "Gemini models and apps, Google DeepMind research and Google's AI products." },
-  deepseek: { name: "DeepSeek", definition: "DeepSeek's model releases, papers, open weights and API changes." },
-  qwen: { name: "Qwen", definition: "Alibaba's Qwen models, the Qwen app and Alibaba Cloud's AI news." },
-  kimi: { name: "Moonshot AI / Kimi", definition: "Kimi models and apps from Moonshot AI, and the company's news." },
-  minimax: { name: "MiniMax", definition: "MiniMax's models for text, speech, video and images, and its products." },
-  zhipu: { name: "Zhipu GLM", definition: "Zhipu AI's GLM models, Z.ai products and company news." },
-  xai: { name: "xAI / Grok", definition: "Grok models and apps from xAI, and the company's news." },
-  meta: { name: "Meta / Llama", definition: "Meta's AI models, Llama, Meta AI products and its superintelligence lab." },
-  microsoft: { name: "Microsoft / Copilot", definition: "Copilot, Microsoft's own models and its AI platform and research." },
-  nvidia: { name: "NVIDIA", definition: "NVIDIA's AI chips, systems, software and models, and company news." },
-  "hugging-face": { name: "Hugging Face", definition: "Hugging Face's platform, open-source libraries, models and datasets." },
-  cursor: { name: "Cursor", definition: "The Cursor AI code editor: releases, models and company news." },
-  openrouter: { name: "OpenRouter", definition: "OpenRouter's model marketplace, rankings and API changes." },
-  agent: { name: "Agents", definition: "AI agents that plan and act: products, frameworks, research and real-world use." },
-  coding: { name: "AI Coding", definition: "AI for writing software: coding models, coding agents, IDEs and how developers use them." },
-  reasoning: { name: "Reasoning", definition: "How models reason: reasoning models, test-time compute and the research behind them." },
-  multimodal: { name: "Multimodal", definition: "Models that see, hear and read together, and what they're used for." },
-  "image-gen": { name: "Image Generation", definition: "Image generation and editing models and products." },
-  video: { name: "AI Video", definition: "Video generation models, tools and how they're used." },
-  voice: { name: "Voice & Audio", definition: "Speech recognition, voice synthesis, voice agents and music generation." },
-  embodied: { name: "Embodied AI", definition: "Robots and AI in the physical world: models, hardware and research." },
-  "on-device": { name: "On-device AI", definition: "Small models and AI running on phones, laptops and other devices." },
-  "open-source": { name: "Open Source", definition: "Open-weight models, open-source AI projects and the community around them." },
-  engineering: { name: "Engineering", definition: "Serving, deploying and building with AI models in production." },
-  "data-training": { name: "Data & Training", definition: "Training data, training methods and the infrastructure behind new models." },
-  safety: { name: "Safety & Alignment", definition: "AI safety, alignment, security and misuse: research and incidents." },
-  mcp: { name: "MCP & Tool Use", definition: "The Model Context Protocol and how models call tools." },
-  "model-releases": { name: "Model Releases", definition: "New models and model updates from every lab." },
-  "product-updates": { name: "Product Updates", definition: "New AI products and features, and changes to existing ones." },
-  papers: { name: "Research Papers", definition: "Papers, technical reports, benchmarks and datasets." },
-  benchmarks: { name: "Benchmarks", definition: "New benchmarks, leaderboards and how models score on them." },
-  tutorials: { name: "Tutorials", definition: "How-tos, prompts, workflows and hands-on lessons you can reuse." },
-  opinions: { name: "Opinion", definition: "What leading people in AI think: essays, interviews and predictions." },
-  trends: { name: "Trends", definition: "Patterns across the AI world: adoption, markets and how things are changing." },
-  industry: { name: "Industry News", definition: "Funding, deals, people, partnerships, lawsuits and other company news." },
-  policy: { name: "Policy & Regulation", definition: "AI laws, regulation, government policy and their effects." },
+  poki: { name: "Poki", definition: "Poki's platform features, policies, curation and business moves." },
+  crazygames: { name: "CrazyGames", definition: "CrazyGames' platform updates, developer services, events and company news." },
+  "itch-io": { name: "itch.io", definition: "itch.io's features, revenue share, events and community ecosystem." },
+  godot: { name: "Godot", definition: "Godot Engine releases, web export capabilities and the community." },
+  unity: { name: "Unity", definition: "Unity's releases, WebGL export, policies and business news." },
+  gdevelop: { name: "GDevelop", definition: "GDevelop's no-code engine updates, publishing features and community events." },
+  "webgl-wasm": { name: "WebGL & WebAssembly", definition: "Browser graphics and runtime advances: WebGL/WebGPU, WASM performance, loading and compatibility." },
+  monetization: { name: "Monetization", definition: "Ad revenue, IAP, publishing deals and user acquisition for web games." },
+  "indie-web": { name: "Indie Web Games", definition: "How indie developers ship, iterate and survive on web platforms." },
+  "multiplayer-web": { name: "Web Multiplayer", definition: ".io and other web multiplayer games: netcode, rooms and live ops." },
+  "ai-plus-games": { name: "AI & Games", definition: "AI-generated content, AI NPCs and AI tooling in web game development." },
+  "new-games": { name: "New Games", definition: "New web games shipping across platforms, launches and picks worth trying." },
+  "platform-updates": { name: "Platform Updates", definition: "Platform features, policy changes, events and revenue share updates." },
+  "engine-updates": { name: "Engines & Tools", definition: "Game engine and tool releases, new features and workflow improvements." },
+  "market-data": { name: "Market Data", definition: "Market size, player numbers, platform traffic and genre trend reports." },
+  tutorials: { name: "Tutorials", definition: "Hands-on lessons: engine usage, monetization, launch flow and real postmortems." },
+  trends: { name: "Trends", definition: "What's changing in web games: new genres, platform shifts and ecosystem moves." },
+  opinions: { name: "Opinion", definition: "Developers, platforms and observers on the ecosystem: business models and predictions." },
+  policy: { name: "Policy & Regulation", definition: "Web game related laws, licenses, minor protection and platform compliance." },
 };
 
 /** 主题分组（topics.json 的 groups）。 */
 export const TOPIC_GROUP_EN: Record<string, { name: string; blurb: string }> = {
-  company: { name: "Companies & Models", blurb: "Follow the key companies: model releases, product changes and moves" },
-  field: { name: "Research Areas", blurb: "Go deep by area: agents, multimodal, embodied AI…" },
-  genre: { name: "Content Types", blurb: "Browse by kind: new models, papers, tutorials, opinion…" },
+  company: { name: "Platforms & Companies", blurb: "Follow the key platforms and companies: releases, features and moves" },
+  field: { name: "Tech Areas", blurb: "Go deep by area: WebGL, engines, multiplayer, monetization…" },
+  genre: { name: "Content Types", blurb: "Browse by kind: new games, platform news, tutorials, opinion…" },
 };
 
-/** 日报报头“N 个新模型”。 */
-export const RELEASE_UNIT_EN = { one: "new model", many: "new models" };
+/** 日报报头“N 款新游”。 */
+export const RELEASE_UNIT_EN = { one: "new game", many: "new games" };

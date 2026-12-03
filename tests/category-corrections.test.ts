@@ -15,10 +15,10 @@ import { QUEUES, getBoss, stopBoss } from "@aihot/backend/jobs/queue";
 after(async () => { await stopBoss(); await closeDb(); });
 
 test("new models require a launch classification as well as an official, new model event", () => {
-  const base = { category: "ai-models", tags: ["模型发布"], authority: 0, previous: null,
+  const base = { category: "new-games", tags: ["模型发布"], authority: 0, previous: null,
     entry: { sourceId: "official", firstParty: true } } as EditionEntry;
   const rows = [base, { ...base, tags: ["评测/基准"] }, { ...base, tags: ["产品更新"] },
-    { ...base, category: "ai-products" }, { ...base, authority: 3 },
+    { ...base, category: "platform" }, { ...base, authority: 3 },
     { ...base, previous: { key: "2026-09-30", title: "已报过的发布" } }, { ...base, tags: [] }];
   assert.equal(dailyMetrics(rows).modelsReleased, 1);
   assert.equal(dailyMetrics(rows).totalEvents, 7);
@@ -43,13 +43,13 @@ test("category corrections revise every standard report atomically without selec
   for (const r of contents) await sql`INSERT INTO reports (kind,key,window_start,window_end,content,generated_at)
     VALUES (${r.kind},${r.key},now(),now(),${sql.json(r.content as never)},now())`;
   const [before] = await sql`SELECT selected,seat,score,visible_after,selected_ready_at FROM publications WHERE article_id=${articleId}`;
-  const change = (actor: string) => overrideFields(articleId, { fields: { category: "ai-products", tags: ["开源/仓库", "DeepSeek"] }, version: 0, reason: "工具不是模型" }, actor);
+  const change = (actor: string) => overrideFields(articleId, { fields: { category: "platform", tags: ["开源/仓库", "DeepSeek"] }, version: 0, reason: "工具不是模型" }, actor);
   await sql.unsafe(`CREATE FUNCTION reject_category_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
     IF NEW.actor = 'reject-category' THEN RAISE EXCEPTION 'category audit rejected'; END IF; RETURN NEW; END $$`);
   await sql.unsafe("CREATE TRIGGER reject_category_audit BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION reject_category_audit()");
   try {
     await assert.rejects(change("reject-category"), /category audit rejected/);
-    assert.equal((await sql`SELECT category FROM publications WHERE article_id=${articleId}`)[0]!.category, "ai-models");
+    assert.equal((await sql`SELECT category FROM publications WHERE article_id=${articleId}`)[0]!.category, "new-games");
     assert.equal((await sql`SELECT 1 FROM report_revisions WHERE report_id IN (SELECT id FROM reports WHERE key IN ('2097-01-02','2097-W01','2097-01'))`).length, 0);
   } finally {
     await sql.unsafe("DROP TRIGGER reject_category_audit ON audit_log; DROP FUNCTION reject_category_audit()");
@@ -62,12 +62,12 @@ test("category corrections revise every standard report atomically without selec
     const c = saved!.content;
     assert.equal(c.leadItemId, articleId);
     if (r.kind === "daily") {
-      assert.deepEqual(c.sections, [{ key: "ai-products", label: "产品发布/更新", items: [entry] }]);
+      assert.deepEqual(c.sections, [{ key: "platform", label: "产品发布/更新", items: [entry] }]);
       assert.equal(c.metrics.modelsReleased, 0);
       assert.deepEqual(c.highlights, [articleId]);
       assert.equal(c.lead.title, "冻结头条");
     } else {
-      assert.deepEqual(c.themes, [{ key: "ai-products", heading: "产品发布/更新", summary: null, storyRefs: [entry] }]);
+      assert.deepEqual(c.themes, [{ key: "platform", heading: "产品发布/更新", summary: null, storyRefs: [entry] }]);
       assert.deepEqual(c.storyOrder, [articleId]);
       assert.equal(c.overview, "保留总述");
     }
@@ -95,7 +95,7 @@ test("a correction keeps the introduction of the section it moves into", async (
   ];
   await sql`INSERT INTO reports (kind,key,window_start,window_end,content,generated_at)
     VALUES ('weekly','2097-W02',now(),now(),${sql.json({ headline: "冻结头条", leadItemId: articleId, storyOrder: [articleId], overview: "保留总述", themes, metrics: { totalStories: 7 } } as never)},now())`;
-  await overrideFields(articleId, { fields: { category: "ai-products" }, version: 0, reason: "工具不是模型" }, "test-category");
+  await overrideFields(articleId, { fields: { category: "platform" }, version: 0, reason: "工具不是模型" }, "test-category");
   const [saved] = await sql`SELECT content FROM reports WHERE kind='weekly' AND key='2097-W02'`;
   const intros = Object.fromEntries((saved!.content.themes as Array<{ heading: string; summary: string | null }>).map(g => [g.heading, g.summary]));
   // The section it left may name it, so its introduction goes; the target's names only what is still there.

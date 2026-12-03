@@ -41,7 +41,7 @@ before(async () => {
     if (url.pathname === "/api/site/pool") {
       return {
         filters: { channel: "all", category: null, tag: null, q: null, tab: "time" },
-        items: [{ id: "links-tags", title: "带标签", summary: "摘要", reason: null, source: { name: "Fixture" }, publishedAt: FIXTURE_AT, timelineAt: FIXTURE_AT, category: "ai-models", tags: ["Agent", "OpenAI", "框架"], score: 80, selected: true, channel: "news", x: null }],
+        items: [{ id: "links-tags", title: "带标签", summary: "摘要", reason: null, source: { name: "Fixture" }, publishedAt: FIXTURE_AT, timelineAt: FIXTURE_AT, category: "new-games", tags: ["Agent", "OpenAI", "框架"], score: 80, selected: true, channel: "news", x: null }],
         tagTopics: { Agent: "agent", OpenAI: "openai" },
         page: 1, pageCount: 1, total: 1, todayCount: 1, freshness: FIXTURE_AT,
       };

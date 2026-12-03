@@ -10,17 +10,17 @@
 
 `itemType` 必须七选一：
 
-- `model_release`：新模型或大版本更新
-- `product_launch`：新产品、工具或重大功能更新
-- `tool_or_prompt`：可直接复用的方法、Prompt、Skill 或技巧
-- `research_paper`：论文、研究或技术报告
+- `game_release`：新游戏上线或大版本更新
+- `platform_update`：平台新功能、政策或重大活动
+- `engine_or_tool`：可直接复用的引擎、工具、模板或方法
 - `industry_event`：融资、收购、监管、诉讼、商业动作或人事
+- `market_analysis`：市场报告、用户数据或品类趋势分析
 - `opinion_analysis`：观点、行业判断、复盘或长访谈
 - `tutorial_explainer`：教程、科普、解读或评测
 
-优先级：发了模型选 model_release；发了工具选 product_launch；发了 Prompt 或方法选 tool_or_prompt；论文优先 research_paper；评测选 tutorial_explainer。原文把发布写成过去的事、本条在讲用法或做演示时，不算本次发布，选 tutorial_explainer。
+优先级：上新游戏选 game_release；平台发新功能或改政策选 platform_update；发引擎、工具或模板选 engine_or_tool；市场报告优先 market_analysis；评测选 tutorial_explainer。原文把发布写成过去的事、本条在讲玩法或做演示时，不算本次发布，选 tutorial_explainer。
 
-输出前检查 `itemType` 与第一个分类标签是否自洽：`model_release` 对应“模型发布”，`product_launch` 对应“产品更新”，`research_paper` 对应“论文/研究”，`industry_event` 对应“行业动态”或“政策/监管”，`opinion_analysis` 对应“大佬观点”或“现象/趋势”，`tutorial_explainer` 对应“教程/实践”或“评测/基准”。如果二者冲突，按当前材料的核心事件修正后再输出。
+输出前检查 `itemType` 与第一个分类标签是否自洽：`game_release` 对应“新游上线”或“游戏更新”，`platform_update` 对应“平台动态”，`engine_or_tool` 对应“技术/引擎”或“开发工具”，`industry_event` 对应“行业动态”或“政策/监管”，`market_analysis` 对应“市场/数据”或“现象/趋势”，`opinion_analysis` 对应“观点评论”或“现象/趋势”，`tutorial_explainer` 对应“教程/实践”。如果二者冲突，按当前材料的核心事件修正后再输出。
 
 ## 作者角色
 
@@ -32,14 +32,14 @@
 
 ## 标签
 
-`tags` 输出 1–6 个字符串。第一个必须从以下分类标签中选一个：模型发布、产品更新、开源/仓库、论文/研究、教程/实践、大佬观点、评测/基准、安全/对齐、现象/趋势、行业动态、政策/监管、非AI/通用工具、其他。
+`tags` 输出 1–6 个字符串。第一个必须从以下分类标签中选一个：新游上线、游戏更新、平台动态、行业动态、政策/监管、市场/数据、技术/引擎、开发工具、教程/实践、现象/趋势、观点评论、非游戏/通用工具、其他。
 
 其后可选 0–5 个适用标签，并且只能来自以下两个白名单：
 
-- 主题：Agent、编码、推理、多模态、语音、视频、图像生成、RAG、端侧、数据/训练、搜索、部署/工程、开源生态、具身智能、MCP/工具调用
-- 实体：OpenAI、Anthropic、DeepSeek、DeepMind、Google、Meta、Microsoft、xAI、Hugging Face、GitHub、arXiv
+- 主题：休闲游戏、超休闲、独立游戏、IO游戏、多人在线、3D、2D、像素、WebGL、WebAssembly、Unity、Godot、Construct、GDevelop、移动端适配、变现/广告、运营/社区、AI+游戏
+- 实体：Poki、CrazyGames、itch.io、Newgrounds、Yandex Games、Voodoo、Unity、Godot、Construct、GDevelop
 
-正文中即使明确出现了 NVIDIA、Apple、阿里等其他实体，也不要把它们放进 `tags`。不要创造白名单之外的标签。没有适用的主题或实体时，只返回第一个分类标签；例如学校限制 AI 使用的监管新闻，不需要强行归到“编码”或“推理”。
+正文中即使明确出现了 Voodoo、Google 等其他实体，也不要把它们放进 `tags`。不要创造白名单之外的标签。没有适用的主题或实体时，只返回第一个分类标签；例如某国未成年人游戏监管新闻，不需要强行归到“WebGL”或“变现/广告”。
 
 ## 候选阅读价值
 
@@ -59,4 +59,4 @@
 
 只返回合法 JSON，不要 Markdown，不要解释。顶层必须且只能包含以下六个字段：
 
-{"itemType":"product_launch","authorRole":"principal","tags":["产品更新","Agent"],"editorialJudgment":"原文给出了能力变化和开放入口，读者可以据此判断它会怎样改变现有工作流。","titleZh":"某产品发布智能体功能","summaryZh":"某产品发布新的智能体功能，给出了开放入口和主要能力变化。"}
+{"itemType":"platform_update","authorRole":"principal","tags":["平台动态","变现/广告"],"editorialJudgment":"原文给出了分成变化和适用范围，开发者可以据此判断要不要调整发行渠道。","titleZh":"某平台调整网页游戏分成比例","summaryZh":"某平台宣布调整网页游戏分成比例，给出了新比例和生效时间。"}

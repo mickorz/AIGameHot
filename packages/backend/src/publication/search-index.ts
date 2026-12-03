@@ -1142,7 +1142,7 @@ export async function searchPoolIds(
 }
 
 const PUBLIC_CATEGORY_MAP = new Map<PublicApiCategoryKey, ReadonlySet<string>>(
-  (["ai-models", "ai-products", "industry", "paper", "tip", "opinion"] as const).map((pubCat) => [
+  (["new-games", "platform", "industry", "tech", "tip", "opinion"] as const).map((pubCat) => [
     pubCat,
     new Set(CATEGORY_KEYS.filter((k) => toPublicApiCategory(k) === pubCat)),
   ]),
