@@ -1,0 +1,328 @@
+{
+  "capturedAt": "2026-12-04T02:19:02.800Z",
+  "boards": {
+    "Trending now": {
+      "sectionClass": "",
+      "hopsToSection": 2,
+      "games": [
+        {
+          "rank": 1,
+          "slug": "hide-and-snipe",
+          "name": "Hide and Snipe"
+        },
+        {
+          "rank": 2,
+          "slug": "murder-mystery-classic",
+          "name": "Murder Mystery Classic"
+        },
+        {
+          "rank": 3,
+          "slug": "car-racing-pro",
+          "name": "Car Racing Pro"
+        },
+        {
+          "rank": 4,
+          "slug": "car-parking-master-3d",
+          "name": "Car Parking Master 3D"
+        },
+        {
+          "rank": 5,
+          "slug": "obby-muscle-race",
+          "name": "Obby: Muscle Race"
+        },
+        {
+          "rank": 6,
+          "slug": "word-island",
+          "name": "Word island"
+        },
+        {
+          "rank": 7,
+          "slug": "save-the-pets",
+          "name": "Save the Pets"
+        },
+        {
+          "rank": 8,
+          "slug": "hungry-mice-and-delicious-food",
+          "name": "Hungry mice and delicious food"
+        },
+        {
+          "rank": 9,
+          "slug": "obby-brainrot--stealer-and-fuser-of-memes",
+          "name": "Obby Brainrot: Stealer and Fuser of Memes!"
+        },
+        {
+          "rank": 10,
+          "slug": "hexa-fall",
+          "name": "Hexa Fall"
+        },
+        {
+          "rank": 11,
+          "slug": "stick-fight-arena",
+          "name": "Arena of Masters: Stickman"
+        },
+        {
+          "rank": 12,
+          "slug": "grand-trade-miami-open-world-simulator",
+          "name": "Grand Trade Miami: Open World Simulator"
+        },
+        {
+          "rank": 13,
+          "slug": "dumpling-swap-fun-trading",
+          "name": "Dumpling Swap: Fun Trading"
+        },
+        {
+          "rank": 14,
+          "slug": "dont-touch-water-it-hears-you-obby",
+          "name": "DONT TOUCH WATER, IT HEARS YOU OBBY"
+        },
+        {
+          "rank": 15,
+          "slug": "mine-survival-creative",
+          "name": "Mine - Survival & Creative"
+        },
+        {
+          "rank": 16,
+          "slug": "baydayio",
+          "name": "BayDay.io"
+        },
+        {
+          "rank": 17,
+          "slug": "fruit-merge-playgama",
+          "name": "Fruit Merge: Juicy Drop Game"
+        },
+        {
+          "rank": 18,
+          "slug": "extreme-car-driving-simulator",
+          "name": "Extreme Car Driving Simulator"
+        },
+        {
+          "rank": 19,
+          "slug": "crazy-road-mountain-pass",
+          "name": "Crazy Road: Mountain Pass"
+        },
+        {
+          "rank": 20,
+          "slug": "break-the-noob-completely",
+          "name": "Break The Noob Completely!"
+        },
+        {
+          "rank": 21,
+          "slug": "parking-shift-car-simulator",
+          "name": "Parking Shift: Car Simulator"
+        },
+        {
+          "rank": 22,
+          "slug": "can-you-pass-the-driving-test",
+          "name": "Can You Pass The Driving Test?"
+        },
+        {
+          "rank": 23,
+          "slug": "arab-drift-escape-from-the-police",
+          "name": "Arab Drift: Escape from the Police"
+        },
+        {
+          "rank": 24,
+          "slug": "steal-an-egg",
+          "name": "Steal an Egg!"
+        },
+        {
+          "rank": 25,
+          "slug": "obby-1-speed-keyboard-escape",
+          "name": "Obby: +1 Speed Keyboard Escape"
+        },
+        {
+          "rank": 26,
+          "slug": "car-stunt-races-mega-ramps",
+          "name": "Car Stunt Races: Mega Ramps"
+        },
+        {
+          "rank": 27,
+          "slug": "bubble-blast",
+          "name": "Bubble Blast"
+        },
+        {
+          "rank": 28,
+          "slug": "obby-kart-racing",
+          "name": "Obby Kart Racing"
+        },
+        {
+          "rank": 29,
+          "slug": "deadly-descent",
+          "name": "Deadly Descent"
+        },
+        {
+          "rank": 30,
+          "slug": "long-road-traffic-racing",
+          "name": "Long Road Traffic Racing"
+        }
+      ]
+    },
+    "Top Growth": {
+      "sectionClass": "",
+      "hopsToSection": 2,
+      "games": [
+        {
+          "rank": 1,
+          "slug": "spin-the-rings",
+          "name": "Spin the Rings"
+        },
+        {
+          "rank": 2,
+          "slug": "banger--power-kick-football",
+          "name": "BANGER : Power Kick Football"
+        },
+        {
+          "rank": 3,
+          "slug": "dummy-goes-viral",
+          "name": "Dummy Goes Viral"
+        },
+        {
+          "rank": 4,
+          "slug": "wood-chopper-lumber-empire",
+          "name": "Wood Chopper: Lumber Empire"
+        },
+        {
+          "rank": 5,
+          "slug": "cooking-utopia-restaurant-game",
+          "name": "Cooking Utopia Restaurant Game"
+        },
+        {
+          "rank": 6,
+          "slug": "obby-drive-your-car-as-far-as-possible",
+          "name": "Obby: Drive your car as far as possible"
+        },
+        {
+          "rank": 7,
+          "slug": "8-ball-pool-elite",
+          "name": "8 Ball Pool Elite"
+        },
+        {
+          "rank": 8,
+          "slug": "web-shot-spider-superhero",
+          "name": "Web Shot: Spider Superhero"
+        },
+        {
+          "rank": 9,
+          "slug": "hidden-objects--items-find",
+          "name": "Hidden Objects - Items Find"
+        },
+        {
+          "rank": 10,
+          "slug": "star-shift-gravity-match",
+          "name": "Star Shift: Gravity Match"
+        },
+        {
+          "rank": 11,
+          "slug": "hidden-objects",
+          "name": "Hidden Objects"
+        },
+        {
+          "rank": 12,
+          "slug": "car-stunt-races-mega-ramps",
+          "name": "Car Stunt Races: Mega Ramps"
+        },
+        {
+          "rank": 13,
+          "slug": "avoid-water",
+          "name": "Avoid Water"
+        },
+        {
+          "rank": 14,
+          "slug": "snow-rider-3d",
+          "name": "Snow Rider 3d"
+        },
+        {
+          "rank": 15,
+          "slug": "wreckbox-robot-fighting",
+          "name": "Wreckbox: Robot Fighting"
+        }
+      ]
+    },
+    "New": {
+      "sectionClass": "",
+      "hopsToSection": 2,
+      "games": [
+        {
+          "rank": 1,
+          "slug": "beamweight",
+          "name": "Beamweight"
+        },
+        {
+          "rank": 2,
+          "slug": "brain-trail",
+          "name": "Brain Trail"
+        },
+        {
+          "rank": 3,
+          "slug": "horizoid-matterwake",
+          "name": "HORIZOID: MATTERWAKE"
+        },
+        {
+          "rank": 4,
+          "slug": "rumble-rider-cop-chase",
+          "name": "Rumble Rider: Cop Chase"
+        },
+        {
+          "rank": 5,
+          "slug": "smash-and-escape",
+          "name": "Smash and Escape"
+        },
+        {
+          "rank": 6,
+          "slug": "rabbit-colony",
+          "name": "Rabbit Colony"
+        },
+        {
+          "rank": 7,
+          "slug": "desert-revive",
+          "name": "Desert Revive"
+        },
+        {
+          "rank": 8,
+          "slug": "ball-tanks",
+          "name": "Ball Tanks"
+        },
+        {
+          "rank": 9,
+          "slug": "cannon-wreck",
+          "name": "Cannon Wreck"
+        },
+        {
+          "rank": 10,
+          "slug": "hexa-fall",
+          "name": "Hexa Fall"
+        },
+        {
+          "rank": 11,
+          "slug": "trim-the-tree",
+          "name": "Trim the Tree"
+        },
+        {
+          "rank": 12,
+          "slug": "grannys-last-stand",
+          "name": "Granny's Last Stand"
+        },
+        {
+          "rank": 13,
+          "slug": "wobble-cargo",
+          "name": "Wobble Cargo"
+        },
+        {
+          "rank": 14,
+          "slug": "school-hide-and-seek",
+          "name": "School Hide and Seek"
+        },
+        {
+          "rank": 15,
+          "slug": "obby-catch-sea-pets",
+          "name": "OBBY: Catch Sea Pets!"
+        },
+        {
+          "rank": 16,
+          "slug": "deadzone-blocky-zombie-survival",
+          "name": "Deadzone: Blocky Zombie Survival"
+        }
+      ]
+    }
+  }
+}
