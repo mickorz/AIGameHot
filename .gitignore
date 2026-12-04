@@ -27,5 +27,5 @@ package/
 fontsource-noto-sans-sc-*.tgz
 
 # dev-examples 运行产物（日志等），脚本本身入库
-dev-examples/*.log
+dev-examples/**/*.log
 dev-examples/*-shots/
