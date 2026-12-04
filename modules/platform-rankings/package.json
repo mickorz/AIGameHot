@@ -1,0 +1,8 @@
+{
+  "name": "@aihot/platform-rankings",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.ts"
+  }
+}
