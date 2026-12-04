@@ -36,8 +36,10 @@ function RankBadge({ rank }: { rank: number }) {
 }
 
 /** 封面缩略图：有海报用图，无则用首字母色块。 */
+/** 封面缩略图：有海报用图，无则用首字母色块。referrerPolicy=no-referrer：B 站等图床有防盗链，
+ *  带外站 Referer 会 403，无 Referer 放行（已用 curl 验证）。 */
 function Cover({ cover, name }: { cover?: string | null; name: string }) {
-  if (cover) return <img src={cover} alt={name} loading="lazy" className="h-12 w-16 shrink-0 rounded object-cover" />;
+  if (cover) return <img src={cover} alt={name} loading="lazy" referrerPolicy="no-referrer" className="h-12 w-16 shrink-0 rounded object-cover" />;
   const letter = name.slice(0, 1).toUpperCase();
   const hue = [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360;
   return (
