@@ -1,6 +1,7 @@
-// platform-rankings 的后端插座：每日榜单采集的定时任务。
+// platform-rankings 的后端插座：每日榜单采集的定时任务与公开 API。
 import { defineServerModule } from "@aihot/backend/modules";
 import { captureAllBoards } from "./capture.ts";
+import { registerRankingsApi } from "./api.ts";
 
 export const rankingsServerModule = defineServerModule({
   name: "platform-rankings",
@@ -13,4 +14,5 @@ export const rankingsServerModule = defineServerModule({
       run: captureAllBoards,
     },
   ],
+  http: registerRankingsApi,
 });
