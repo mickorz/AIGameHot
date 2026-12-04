@@ -1,0 +1,328 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+TypeError: fetch failed
+    at Object.processResponse (E:\WorkProjects\AIGameHot\node_modules\undici\lib\web\fetch\index.js:237:16)
+    at E:\WorkProjects\AIGameHot\node_modules\undici\lib\web\fetch\index.js:1081:19
+    at E:\WorkProjects\AIGameHot\node_modules\undici\index.js:157:7
+    at async file:///E:/WorkProjects/AIGameHot/dev-examples/playgama-rankings-poc/run.mjs:20:13 {
+  [cause]: TypeError: agent.dispatch is not a function
+      at E:\WorkProjects\AIGameHot\node_modules\undici\lib\web\fetch\index.js:2154:51
+      at new Promise (<anonymous>)
+      at dispatch (E:\WorkProjects\AIGameHot\node_modules\undici\lib\web\fetch\index.js:2154:12)
+      at httpNetworkFetch (E:\WorkProjects\AIGameHot\node_modules\undici\lib\web\fetch\index.js:1954:69)
+      at httpNetworkOrCacheFetch (E:\WorkProjects\AIGameHot\node_modules\undici\lib\web\fetch\index.js:1600:35)
+      at httpFetch (E:\WorkProjects\AIGameHot\node_modules\undici\lib\web\fetch\index.js:1142:39)
+      at schemeFetch (E:\WorkProjects\AIGameHot\node_modules\undici\lib\web\fetch\index.js:962:14)
+      at mainFetch (E:\WorkProjects\AIGameHot\node_modules\undici\lib\web\fetch\index.js:596:26)
+      at fetching (E:\WorkProjects\AIGameHot\node_modules\undici\lib\web\fetch\index.js:518:3)
+      at fetch (E:\WorkProjects\AIGameHot\node_modules\undici\lib\web\fetch\index.js:250:16)
+}
+
+Node.js v24.18.0
+{
+  "run": "ok",
+  "capturedAt": "2026-12-04T02:28:21.745Z",
+  "html样本": "202612040228-home.html",
+  "快照": "rankings-202612040228.json",
+  "榜单条数": {
+    "trending": 30,
+    "top_growth": 15,
+    "new": 16
+  },
+  "与上一快照对比": {
+    "trending": {
+      "上次快照": "rankings-202612040225.json",
+      "新上榜": 12,
+      "跌出": 12,
+      "换血率": "40%",
+      "明细": [
+        {
+          "rank": 1,
+          "slug": "obby-muscle-race",
+          "name": "Obby: Muscle Race",
+          "type": "up",
+          "from": 5
+        },
+        {
+          "rank": 2,
+          "slug": "save-the-pets",
+          "name": "Save the Pets",
+          "type": "up",
+          "from": 7
+        },
+        {
+          "rank": 3,
+          "slug": "deadly-descent",
+          "name": "Deadly Descent",
+          "type": "up",
+          "from": 29
+        },
+        {
+          "rank": 4,
+          "slug": "obby-eggs-grab-escape",
+          "name": "Obby Eggs: Grab, Escape",
+          "type": "new"
+        },
+        {
+          "rank": 5,
+          "slug": "stick-fight-arena",
+          "name": "Arena of Masters: Stickman",
+          "type": "up",
+          "from": 11
+        },
+        {
+          "rank": 6,
+          "slug": "hide-and-snipe",
+          "name": "Hide and Snipe",
+          "type": "down",
+          "from": 1
+        },
+        {
+          "rank": 7,
+          "slug": "car-racing-pro",
+          "name": "Car Racing Pro",
+          "type": "down",
+          "from": 3
+        },
+        {
+          "rank": 8,
+          "slug": "grand-trade-miami-open-world-simulator",
+          "name": "Grand Trade Miami: Open World Simulator",
+          "type": "up",
+          "from": 12
+        },
+        {
+          "rank": 9,
+          "slug": "dumpling-swap-fun-trading",
+          "name": "Dumpling Swap: Fun Trading",
+          "type": "up",
+          "from": 13
+        },
+        {
+          "rank": 10,
+          "slug": "obby-brainrot--stealer-and-fuser-of-memes",
+          "name": "Obby Brainrot: Stealer and Fuser of Memes!",
+          "type": "down",
+          "from": 9
+        },
+        {
+          "rank": 11,
+          "slug": "mine-survival-creative",
+          "name": "Mine - Survival & Creative",
+          "type": "up",
+          "from": 15
+        },
+        {
+          "rank": 12,
+          "slug": "dont-touch-water-it-hears-you-obby",
+          "name": "DONT TOUCH WATER, IT HEARS YOU OBBY",
+          "type": "up",
+          "from": 14
+        },
+        {
+          "rank": 13,
+          "slug": "baydayio",
+          "name": "BayDay.io",
+          "type": "up",
+          "from": 16
+        },
+        {
+          "rank": 14,
+          "slug": "vector-parkour-run",
+          "name": "Vector Parkour Run",
+          "type": "new"
+        },
+        {
+          "rank": 15,
+          "slug": "extreme-car-driving-stunts",
+          "name": "Extreme Car Driving Stunts",
+          "type": "new"
+        },
+        {
+          "rank": 16,
+          "slug": "the-tall-man",
+          "name": "The Tall Man",
+          "type": "new"
+        },
+        {
+          "rank": 17,
+          "slug": "secret-hall-hidden-objects",
+          "name": "Secret Hall: Hidden Objects",
+          "type": "new"
+        },
+        {
+          "rank": 18,
+          "slug": "steal-an-egg",
+          "name": "Steal an Egg!",
+          "type": "up",
+          "from": 24
+        },
+        {
+          "rank": 19,
+          "slug": "obby-chameleon--paint--hide",
+          "name": "Obby: Chameleon - Paint & Hide",
+          "type": "new"
+        },
+        {
+          "rank": 20,
+          "slug": "barry-prison-parkour-escape",
+          "name": "Barry Prison: Parkour Escape!",
+          "type": "new"
+        },
+        {
+          "rank": 21,
+          "slug": "obby-1-speed-keyboard-escape",
+          "name": "Obby: +1 Speed Keyboard Escape",
+          "type": "up",
+          "from": 25
+        },
+        {
+          "rank": 22,
+          "slug": "break-the-noob-completely",
+          "name": "Break The Noob Completely!",
+          "type": "down",
+          "from": 20
+        },
+        {
+          "rank": 23,
+          "slug": "basketball-stars",
+          "name": "Basketball Stars",
+          "type": "new"
+        },
+        {
+          "rank": 24,
+          "slug": "break-the-bones",
+          "name": "Break the Bones",
+          "type": "new"
+        },
+        {
+          "rank": 25,
+          "slug": "crazy-road-mountain-pass",
+          "name": "Crazy Road: Mountain Pass",
+          "type": "down",
+          "from": 19
+        },
+        {
+          "rank": 26,
+          "slug": "snake-attack-shooter",
+          "name": "Snake Attack Shooter",
+          "type": "new"
+        },
+        {
+          "rank": 27,
+          "slug": "fruit-merge-playgama",
+          "name": "Fruit Merge: Juicy Drop Game",
+          "type": "down",
+          "from": 17
+        },
+        {
+          "rank": 28,
+          "slug": "elemental-monsters-merge",
+          "name": "Elemental Monsters: Merge",
+          "type": "new"
+        },
+        {
+          "rank": 29,
+          "slug": "draw-crash-race",
+          "name": "Draw Crash Race",
+          "type": "new"
+        },
+        {
+          "rank": 30,
+          "slug": "extreme-car-driving-simulator",
+          "name": "Extreme Car Driving Simulator",
+          "type": "down",
+          "from": 18
+        },
+        {
+          "slug": "hat-match",
+          "name": "Hat Match",
+          "type": "out",
+          "from": 2
+        },
+        {
+          "slug": "car-parking-master-3d",
+          "name": "Car Parking Master 3D",
+          "type": "out",
+          "from": 4
+        },
+        {
+          "slug": "bolt-jam-3d-unscrew-puzzle",
+          "name": "Bolt Jam 3D: Unscrew Puzzle",
+          "type": "out",
+          "from": 6
+        },
+        {
+          "slug": "trim-the-tree",
+          "name": "Trim the Tree",
+          "type": "out",
+          "from": 8
+        },
+        {
+          "slug": "hungry-mice-and-delicious-food",
+          "name": "Hungry mice and delicious food",
+          "type": "out",
+          "from": 10
+        },
+        {
+          "slug": "parking-shift-car-simulator",
+          "name": "Parking Shift: Car Simulator",
+          "type": "out",
+          "from": 21
+        },
+        {
+          "slug": "can-you-pass-the-driving-test",
+          "name": "Can You Pass The Driving Test?",
+          "type": "out",
+          "from": 22
+        },
+        {
+          "slug": "arab-drift-escape-from-the-police",
+          "name": "Arab Drift: Escape from the Police",
+          "type": "out",
+          "from": 23
+        },
+        {
+          "slug": "car-stunt-races-mega-ramps",
+          "name": "Car Stunt Races: Mega Ramps",
+          "type": "out",
+          "from": 26
+        },
+        {
+          "slug": "obby-kart-racing",
+          "name": "Obby Kart Racing",
+          "type": "out",
+          "from": 27
+        },
+        {
+          "slug": "bubble-blast",
+          "name": "Bubble Blast",
+          "type": "out",
+          "from": 28
+        },
+        {
+          "slug": "long-road-traffic-racing",
+          "name": "Long Road Traffic Racing",
+          "type": "out",
+          "from": 30
+        }
+      ]
+    },
+    "top_growth": {
+      "上次快照": "rankings-202612040225.json",
+      "新上榜": 0,
+      "跌出": 0,
+      "换血率": "0%",
+      "明细": []
+    },
+    "new": {
+      "上次快照": "rankings-202612040225.json",
+      "新上榜": 0,
+      "跌出": 0,
+      "换血率": "0%",
+      "明细": []
+    }
+  }
+}
