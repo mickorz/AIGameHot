@@ -21,6 +21,7 @@ interface BtoyItem {
   id: number;
   title: string;
   url: string;
+  poster_url?: string;
   play_count?: number;
   user_info?: { name?: string };
 }
@@ -54,6 +55,8 @@ export async function captureBtoyBoards(boards: Array<{ board_key: string }>): P
         externalId: String(item.id),
         name: item.title.slice(0, 120),
         rank: i + 1,
+        cover: item.poster_url,
+        author: item.user_info?.name,
         metrics: { url: item.url, ...(item.play_count !== undefined ? { playCount: item.play_count } : {}) },
       }));
     } catch (error) {

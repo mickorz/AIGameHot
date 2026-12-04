@@ -56,8 +56,10 @@ export function parsePlaygamaBoards(html: string, boardConfigs: Record<string, P
     section.find("a[href^='/game/']").each((__, a) => {
       const href = $(a).attr("href");
       if (!href || seen.has(href)) return; // 卡片含图/标题多个链接指向同一游戏：首个链接定序
-      const name = ($(a).text().trim() || ($(a).find("img").attr("alt")?.trim() ?? "")).slice(0, 120);
-      seen.set(href, { externalId: href.replace("/game/", ""), name, rank: seen.size + 1 });
+      const img = $(a).find("img").first();
+      const name = (img.attr("alt")?.trim() || $(a).text().trim()).slice(0, 120);
+      const cover = img.attr("src") || img.attr("data-src") || undefined;
+      seen.set(href, { externalId: href.replace("/game/", ""), name, rank: seen.size + 1, cover });
     });
     if (seen.size > 0) boards[key] = [...seen.values()];
   });

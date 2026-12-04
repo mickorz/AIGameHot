@@ -70,14 +70,17 @@ async function captureBoard(board: BoardRow, capture: BoardCapture, captureDate:
     const values = entries.map(e => ({
       platform: capture.platform, external_id: e.externalId, name: e.name || e.externalId,
       url: typeof e.metrics?.url === "string" ? e.metrics.url : null,
+      cover_url: e.cover ?? null,
     }));
     const gameRows = await sql<{ id: number; external_id: string }[]>`
       INSERT INTO platform_games ${sql(values)}
-      ON CONFLICT (platform, external_id) DO UPDATE SET name = EXCLUDED.name, updated_at = now()
+      ON CONFLICT (platform, external_id) DO UPDATE SET
+        name = EXCLUDED.name, updated_at = now(),
+        cover_url = coalesce(EXCLUDED.cover_url, platform_games.cover_url)
       RETURNING id, external_id`;
     const gameIdBySlug = new Map(gameRows.map(g => [g.external_id, g.id] as const));
 
-    await sql`INSERT INTO ranking_entries ${sql(entries.map(e => ({ snapshot_id: snapshot!.id, game_id: gameIdBySlug.get(e.externalId)!, rank: e.rank })))}`;
+    await sql`INSERT INTO ranking_entries ${sql(entries.map(e => ({ snapshot_id: snapshot!.id, game_id: gameIdBySlug.get(e.externalId)!, rank: e.rank, metrics: { ...(e.author ? { author: e.author } : {}) } })))}`;
     await sql`UPDATE ranking_snapshots SET status = 'success', game_count = ${entries.length},
       content_fingerprint = ${fingerprint(entries)}, finished_at = now() WHERE id = ${snapshot!.id}`;
 

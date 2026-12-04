@@ -26,7 +26,9 @@ const games = await page.evaluate(() => {
     if (!m || seen.has(m[1])) continue;
     seen.add(m[1]);
     const name = (a.getAttribute("title") || a.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 120);
-    if (name) out.push({ slug: m[1], name });
+    const img = a.querySelector("img");
+    const cover = img ? (img.getAttribute("src") || img.getAttribute("data-src")) : null;
+    if (name) out.push({ slug: m[1], name, cover });
   }
   return out;
 });
@@ -36,13 +38,14 @@ console.log(JSON.stringify(games));`;
 /** Poki 游戏页地址形态：https://poki.com/en/g/<slug>（slug 同时是稳定标识）。 */
 export async function capturePokiBoards(): Promise<BoardCapture> {
   const stdout = await runEgoScript(EXTRACT_SCRIPT);
-  const games = parseJsonArray(stdout) as Array<{ slug: string; name: string }>;
+  const games = parseJsonArray(stdout) as Array<{ slug: string; name: string; cover?: string | null }>;
   if (games.length === 0) throw new Error("poki: no game links found on the rendered popular page");
   const capturedAt = new Date();
   const entries: GameRankEntry[] = games.map((g, i) => ({
     externalId: g.slug,
     name: g.name,
     rank: i + 1,
+    cover: g.cover ?? undefined,
     metrics: { url: `https://poki.com/en/g/${g.slug}` },
   }));
   return { platform: POKI_PLATFORM, boards: { popular: entries }, capturedAt };

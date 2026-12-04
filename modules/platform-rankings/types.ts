@@ -9,6 +9,10 @@ export interface GameRankEntry {
   name: string;
   /** 1 起始的排名。 */
   rank: number;
+  /** 游戏封面缩略图地址（有则榜单行展示封面）。 */
+  cover?: string;
+  /** 作者/开发商名（BToy 等平台提供）。 */
+  author?: string;
   /** 平台提供的原始指标（游玩数、评分等），没有就不带。 */
   metrics?: Record<string, number | string>;
 }

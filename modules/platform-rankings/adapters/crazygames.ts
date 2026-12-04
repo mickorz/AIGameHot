@@ -29,7 +29,8 @@ const games = await page.evaluate(() => {
     seen.add(m[1]);
     const img = a.querySelector("img");
     const name = (img ? img.getAttribute("alt") : "") || (a.getAttribute("title") || "") || m[1].replace(/-/g, " ");
-    out.push({ slug: m[1], name: name.trim().slice(0, 120) });
+    const cover = img ? (img.getAttribute("src") || img.getAttribute("data-src")) : null;
+    out.push({ slug: m[1], name: name.trim().slice(0, 120), cover });
     if (out.length >= 20) break;
   }
   return out;
@@ -40,13 +41,14 @@ console.log(JSON.stringify(games));`;
 /** CrazyGames HOT 榜：游戏页地址 https://www.crazygames.com/game/<slug>（slug 是稳定标识）。 */
 export async function captureCrazygamesBoards(): Promise<BoardCapture> {
   const stdout = await runEgoScript(EXTRACT_SCRIPT);
-  const games = parseJsonArray(stdout) as Array<{ slug: string; name: string }>;
+  const games = parseJsonArray(stdout) as Array<{ slug: string; name: string; cover?: string | null }>;
   if (games.length === 0) throw new Error("crazygames: no games found on the rendered hot page");
   const capturedAt = new Date();
   const entries: GameRankEntry[] = games.map((g, i) => ({
     externalId: g.slug,
     name: g.name,
     rank: i + 1,
+    cover: g.cover ?? undefined,
     metrics: { url: `https://www.crazygames.com/game/${g.slug}` },
   }));
   return { platform: CRAZYGAMES_PLATFORM, boards: { hot: entries }, capturedAt };

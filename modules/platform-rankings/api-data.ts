@@ -14,6 +14,8 @@ export interface RankingEntryView {
   rank: number;
   slug: string;
   name: string;
+  cover?: string | null;
+  author?: string | null;
   change: RankingChangeInfo | null;
   streakDays: number | null;
 }
@@ -47,8 +49,9 @@ export async function loadRankingsPage(): Promise<RankingsPage | null> {
       SELECT id, capture_date, created_at FROM ranking_snapshots
       WHERE board_id = ${board.id} AND status = 'success' ORDER BY capture_date DESC, created_at DESC LIMIT 1`;
     if (!latest) continue;
-    const entries = await sql<{ rank: number; slug: string; name: string; game_id: number }[]>`
-      SELECT e.rank, g.external_id AS slug, g.name, e.game_id FROM ranking_entries e
+    const entries = await sql<{ rank: number; slug: string; name: string; game_id: number; cover_url: string | null; author: string | null }[]>`
+      SELECT e.rank, g.external_id AS slug, g.name, e.game_id, g.cover_url, e.metrics->>'author' AS author
+      FROM ranking_entries e
       JOIN platform_games g ON g.id = e.game_id WHERE e.snapshot_id = ${latest.id} ORDER BY e.rank`;
     const changes = await sql<{ game_id: number; change_type: "new" | "up" | "down" | "out"; change_amount: number; previous_rank: number | null; streak_days: number | null }[]>`
       SELECT game_id, change_type, change_amount, previous_rank, streak_days FROM ranking_changes
@@ -61,7 +64,7 @@ export async function loadRankingsPage(): Promise<RankingsPage | null> {
       entries: entries.map(e => {
         const c = changeByGame.get(e.game_id);
         return {
-          rank: e.rank, slug: e.slug, name: e.name, streakDays: c?.streak_days ?? null,
+          rank: e.rank, slug: e.slug, name: e.name, cover: e.cover_url, author: e.author, streakDays: c?.streak_days ?? null,
           change: c ? { type: c.change_type, amount: c.change_amount, ...(c.previous_rank !== null ? { from: c.previous_rank } : {}) } : null,
         };
       }),
