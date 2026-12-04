@@ -106,7 +106,14 @@ function BoardSection({ board, history }: { board: RankingsPage["boards"][number
       </div>
       <div className="mt-3 overflow-hidden rounded-lg border border-line bg-white">
         {entries.map(e => (
-          <div key={e.slug} className="flex items-center gap-3 border-b border-line/70 px-3 py-2 last:border-b-0">
+          <a
+            key={e.slug}
+            href={e.url ?? undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`flex items-center gap-3 border-b border-line/70 px-3 py-2 last:border-b-0 transition-colors ${e.url ? "hover:bg-[#eef1fb]" : ""}`}
+            title={e.url ? "打开游戏页面" : undefined}
+          >
             <RankBadge rank={e.rank} />
             <Cover cover={e.cover} name={e.name} />
             <div className="min-w-0 flex-1">
@@ -120,7 +127,8 @@ function BoardSection({ board, history }: { board: RankingsPage["boards"][number
             <div className="hidden w-40 shrink-0 text-right text-xs text-ink-3 sm:block">
               {posOf.get(e.slug)?.map((p, i) => <span key={i} className="ml-1">{p ?? "—"}</span>)}
             </div>
-          </div>
+            {e.url && <span aria-hidden className="shrink-0 text-ink-3">↗</span>}
+          </a>
         ))}
       </div>
       {days.length > 0 && (

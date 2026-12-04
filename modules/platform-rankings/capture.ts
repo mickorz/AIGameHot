@@ -80,7 +80,7 @@ async function captureBoard(board: BoardRow, capture: BoardCapture, captureDate:
       RETURNING id, external_id`;
     const gameIdBySlug = new Map(gameRows.map(g => [g.external_id, g.id] as const));
 
-    await sql`INSERT INTO ranking_entries ${sql(entries.map(e => ({ snapshot_id: snapshot!.id, game_id: gameIdBySlug.get(e.externalId)!, rank: e.rank, metrics: { ...(e.author ? { author: e.author } : {}) } })))}`;
+    await sql`INSERT INTO ranking_entries ${sql(entries.map(e => ({ snapshot_id: snapshot!.id, game_id: gameIdBySlug.get(e.externalId)!, rank: e.rank, metrics: { ...e.metrics, ...(e.author ? { author: e.author } : {}) } })))}`;
     await sql`UPDATE ranking_snapshots SET status = 'success', game_count = ${entries.length},
       content_fingerprint = ${fingerprint(entries)}, finished_at = now() WHERE id = ${snapshot!.id}`;
 

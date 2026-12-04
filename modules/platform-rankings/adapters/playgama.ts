@@ -59,7 +59,7 @@ export function parsePlaygamaBoards(html: string, boardConfigs: Record<string, P
       const img = $(a).find("img").first();
       const name = (img.attr("alt")?.trim() || $(a).text().trim()).slice(0, 120);
       const cover = img.attr("src") || img.attr("data-src") || undefined;
-      seen.set(href, { externalId: href.replace("/game/", ""), name, rank: seen.size + 1, cover });
+      seen.set(href, { externalId: href.replace("/game/", ""), name, rank: seen.size + 1, cover, metrics: { url: `https://playgama.com${href}` } });
     });
     if (seen.size > 0) boards[key] = [...seen.values()];
   });
