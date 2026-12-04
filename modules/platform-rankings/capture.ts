@@ -2,8 +2,8 @@
 // 状态机约束（设计文档 §3）：失败不生成 entries、不参与变化计算；同板同日只有一条 success
 // （部分唯一索引），重复触发同一天的采集跳过而不是重复记录。
 import { sql } from "@aihot/backend/db";
-
-import { capturePlaygamaBoards, PLAYGAMA_DEFAULT_BOARDS, PLAYGAMA_PLATFORM, fingerprint } from "./adapters/playgama.ts";
+import { captureByAdapter, ADAPTER_DEFAULT_BOARDS } from "./adapters/registry.ts";
+import { fingerprint } from "./adapters/playgama.ts";
 import { ALGORITHM_VERSION, computeChanges, streakDays } from "./compare.ts";
 import type { BoardCapture, GameRankEntry } from "./types.ts";
 
@@ -12,19 +12,22 @@ export interface CaptureSummary {
   capturedAt: string;
 }
 
-/** 首次运行时登记 Playgama 的默认榜单（ON CONFLICT DO NOTHING：后台改过的配置不受影响）。 */
+/** 首次运行时登记各平台的默认榜单（ON CONFLICT DO NOTHING：后台改过的配置不受影响）。 */
 export async function ensureDefaultBoards(): Promise<void> {
-  for (const [boardKey, cfg] of Object.entries(PLAYGAMA_DEFAULT_BOARDS)) {
-    await sql`
-      INSERT INTO ranking_boards (platform, board_key, title, adapter, config)
-      VALUES (${PLAYGAMA_PLATFORM}, ${boardKey}, ${cfg.anchor}, 'playgama_home', ${sql.json({ anchor: cfg.anchor } as never)})
-      ON CONFLICT (platform, board_key) DO NOTHING`;
+  for (const group of ADAPTER_DEFAULT_BOARDS) {
+    for (const [boardKey, cfg] of Object.entries(group.boards)) {
+      await sql`
+        INSERT INTO ranking_boards (platform, board_key, title, adapter, enabled)
+        VALUES (${group.platform}, ${boardKey}, ${cfg.title}, ${group.adapter}, ${group.enabled})
+        ON CONFLICT (platform, board_key) DO NOTHING`;
+    }
   }
 }
 
-async function loadEnabledBoards() {
-  return sql<{ id: number; platform: string; board_key: string; title: string; adapter: string; config: Record<string, unknown> }[]>`
-    SELECT id, platform, board_key, title, adapter, config FROM ranking_boards WHERE enabled ORDER BY id`;
+type BoardRow = { id: number; platform: string; board_key: string; title: string; adapter: string; config: Record<string, unknown>; enabled: boolean };
+
+async function loadEnabledBoards(): Promise<BoardRow[]> {
+  return sql<BoardRow[]>`SELECT id, platform, board_key, title, adapter, config, enabled FROM ranking_boards WHERE enabled ORDER BY id`;
 }
 
 /** 今天的北京时间日期（capture_date 的口径，与计划的 07:00 采集时段一致）。 */
@@ -48,8 +51,7 @@ async function streakContext(boardId: number, beforeDate: string) {
 }
 
 /** 单板入库：快照 running → games/entries → success → changes。返回写入的变化行数。 */
-async function captureBoard(board: { id: number; board_key: string; platform: string; title: string; config: Record<string, unknown> },
-  capture: BoardCapture, captureDate: string): Promise<{ state: "skipped" | "success"; games: number; changes: number }> {
+async function captureBoard(board: BoardRow, capture: BoardCapture, captureDate: string): Promise<{ state: "skipped" | "success"; games: number; changes: number }> {
   const todaySuccess = await sql<{ id: number }[]>`
     SELECT id FROM ranking_snapshots WHERE board_id = ${board.id} AND capture_date = ${captureDate} AND status = 'success' LIMIT 1`;
   if (todaySuccess.length > 0) return { state: "skipped", games: 0, changes: 0 };
@@ -64,8 +66,11 @@ async function captureBoard(board: { id: number; board_key: string; platform: st
   const [snapshot] = await sql<{ id: number }[]>`
     INSERT INTO ranking_snapshots (board_id, capture_date, status) VALUES (${board.id}, ${captureDate}, 'running') RETURNING id`;
   try {
-    // upsert 游戏实体，拿回 game_id
-    const values = entries.map(e => ({ platform: capture.platform, external_id: e.externalId, name: e.name || e.externalId, url: `https://playgama.com/game/${e.externalId}` }));
+    // upsert 游戏实体，拿回 game_id；metrics 里的 url 是游戏页地址
+    const values = entries.map(e => ({
+      platform: capture.platform, external_id: e.externalId, name: e.name || e.externalId,
+      url: typeof e.metrics?.url === "string" ? e.metrics.url : null,
+    }));
     const gameRows = await sql<{ id: number; external_id: string }[]>`
       INSERT INTO platform_games ${sql(values)}
       ON CONFLICT (platform, external_id) DO UPDATE SET name = EXCLUDED.name, updated_at = now()
@@ -86,8 +91,8 @@ async function captureBoard(board: { id: number; board_key: string; platform: st
         SELECT game_id, rank FROM ranking_entries WHERE snapshot_id = ${previous.id} ORDER BY rank`;
       const { dates, present } = await streakContext(board.id, captureDate);
       const streaks = new Map<number, number>();
-      for (const g of entries) {
-        const gameId = gameIdBySlug.get(g.externalId)!;
+      for (const e of entries) {
+        const gameId = gameIdBySlug.get(e.externalId)!;
         streaks.set(gameId, streakDays(dates, present, gameId));
       }
       const changes = computeChanges(prevEntries.map(e => ({ gameId: e.game_id, rank: e.rank })), entries.map(e => ({ gameId: gameIdBySlug.get(e.externalId)!, rank: e.rank })), streaks);
@@ -118,8 +123,8 @@ export async function captureAllBoards(): Promise<CaptureSummary> {
   const captureDate = beijingDate();
   const summary: CaptureSummary = { boards: [], capturedAt: new Date().toISOString() };
 
-  // 按 adapter 分组（Playgama 的三板共享一次抓取）
-  const byAdapter = new Map<string, { id: number; platform: string; board_key: string; title: string; adapter: string; config: Record<string, unknown> }[]>();
+  // 按 adapter 分组（同一 adapter 的多个榜单共享一次抓取）
+  const byAdapter = new Map<string, BoardRow[]>();
   for (const board of boards) {
     const list = byAdapter.get(board.adapter) ?? [];
     list.push(board);
@@ -128,17 +133,7 @@ export async function captureAllBoards(): Promise<CaptureSummary> {
 
   for (const [adapter, list] of byAdapter) {
     try {
-      let capture: BoardCapture;
-      if (adapter === "playgama_home") {
-        const configs: Record<string, { anchor: string }> = {};
-        for (const board of list) configs[board.board_key] = { anchor: String(board.config?.anchor ?? board.title) };
-        capture = await capturePlaygamaBoards(configs);
-      } else {
-        for (const board of list) {
-          summary.boards.push({ board: board.board_key, state: "failed", error: `unknown adapter ${adapter}` });
-        }
-        continue;
-      }
+      const capture = await captureByAdapter(adapter, list);
       for (const board of list) {
         try {
           const done = await captureBoard(board, capture, captureDate);

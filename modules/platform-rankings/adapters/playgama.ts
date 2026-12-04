@@ -17,10 +17,10 @@ export interface PlaygamaBoardConfig {
 }
 
 /** 平台默认榜单（首次自动登记；后台仍可改配置或停用）。 */
-export const PLAYGAMA_DEFAULT_BOARDS: Record<string, PlaygamaBoardConfig> = {
-  trending: { anchor: "Trending now" },
-  top_growth: { anchor: "Top Growth" },
-  new: { anchor: "New" },
+export const PLAYGAMA_DEFAULT_BOARDS: Record<string, PlaygamaBoardConfig & { title: string }> = {
+  trending: { title: "Trending now", anchor: "Trending now" },
+  top_growth: { title: "Top Growth", anchor: "Top Growth" },
+  new: { title: "New", anchor: "New" },
 };
 
 /** 抓首页并解析全部榜单。一个榜单解析不出条目时不出现在结果里（不生成空快照）。 */

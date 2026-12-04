@@ -1,0 +1,33 @@
+// 榜单采集的 adapter 注册表：每个 adapter 用一次抓取覆盖它名下的榜单。
+// 增加平台 = 新写一个 adapter 函数 + 在这里登记 + boards 表配一行，核心逻辑零改动。
+import { capturePlaygamaBoards, PLAYGAMA_DEFAULT_BOARDS, PLAYGAMA_PLATFORM } from "./playgama.ts";
+import { captureItchBoards, ITCH_DEFAULT_BOARDS, ITCH_PLATFORM } from "./itch.ts";
+import { capturePokiBoards, POKI_DEFAULT_BOARDS, POKI_PLATFORM } from "./poki.ts";
+import type { BoardCapture } from "../types.ts";
+
+type BoardRow = { id: number; platform: string; board_key: string; title: string; adapter: string; config: Record<string, unknown>; enabled: boolean };
+
+type DefaultBoard = { title: string; anchor?: string };
+export const ADAPTER_DEFAULT_BOARDS: Array<{ adapter: string; platform: string; boards: Record<string, DefaultBoard>; enabled: boolean }> = [
+  { adapter: "playgama_home", platform: PLAYGAMA_PLATFORM, boards: PLAYGAMA_DEFAULT_BOARDS, enabled: true },
+  { adapter: "itch_top_sellers", platform: ITCH_PLATFORM, boards: ITCH_DEFAULT_BOARDS, enabled: true },
+  // Poki 榜单页是 JS 渲染，需要 JINA_API_KEY；未配置前默认停用，配好后在后台启用。
+  { adapter: "poki_popular", platform: POKI_PLATFORM, boards: POKI_DEFAULT_BOARDS, enabled: false },
+];
+
+export async function captureByAdapter(adapter: string, boards: BoardRow[]): Promise<BoardCapture> {
+  if (adapter === "playgama_home") {
+    const configs: Record<string, { anchor: string }> = {};
+    for (const board of boards) configs[board.board_key] = { anchor: String(board.config?.anchor ?? board.title) };
+    return capturePlaygamaBoards(configs);
+  }
+  if (adapter === "itch_top_sellers") {
+    if (!boards.some(b => b.board_key === "top_sellers")) throw new Error("itch_top_sellers: no boards configured");
+    return captureItchBoards();
+  }
+  if (adapter === "poki_popular") {
+    if (!boards.some(b => b.board_key === "popular")) throw new Error("poki_popular: no boards configured");
+    return capturePokiBoards();
+  }
+  throw new Error(`unknown adapter: ${adapter}`);
+}
