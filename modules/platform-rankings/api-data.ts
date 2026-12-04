@@ -24,6 +24,7 @@ export interface RankingEntryView {
 
 export interface RankingBoardView {
   key: string;
+  platform: string;
   title: string;
   capturedAt: string;
   entries: RankingEntryView[];
@@ -61,6 +62,7 @@ export async function loadRankingsPage(): Promise<RankingsPage | null> {
     const changeByGame = new Map(changes.map(c => [c.game_id, c] as const));
     views.push({
       key: board.board_key,
+      platform: board.platform,
       title: board.title,
       capturedAt: latest.created_at.toISOString(),
       entries: entries.map(e => {
