@@ -11,8 +11,8 @@ type DefaultBoard = { title: string; anchor?: string };
 export const ADAPTER_DEFAULT_BOARDS: Array<{ adapter: string; platform: string; boards: Record<string, DefaultBoard>; enabled: boolean }> = [
   { adapter: "playgama_home", platform: PLAYGAMA_PLATFORM, boards: PLAYGAMA_DEFAULT_BOARDS, enabled: true },
   { adapter: "itch_top_sellers", platform: ITCH_PLATFORM, boards: ITCH_DEFAULT_BOARDS, enabled: true },
-  // Poki 榜单页是 JS 渲染，需要 JINA_API_KEY；未配置前默认停用，配好后在后台启用。
-  { adapter: "poki_popular", platform: POKI_PLATFORM, boards: POKI_DEFAULT_BOARDS, enabled: false },
+  // Poki 榜单页是 JS 渲染，经 ego-browser 渲染通道采集（依赖本机 ego lite 已安装并完成 onboarding）。
+  { adapter: "poki_popular", platform: POKI_PLATFORM, boards: POKI_DEFAULT_BOARDS, enabled: true },
 ];
 
 export async function captureByAdapter(adapter: string, boards: BoardRow[]): Promise<BoardCapture> {
