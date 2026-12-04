@@ -91,3 +91,6 @@ console.log(JSON.stringify({
   榜单条数: Object.fromEntries(Object.entries(boards).map(([k, v]) => [k, v.length])),
   与上一快照对比: changes ?? "（首个快照，建立基线）",
 }, null, 2));
+
+// —— 4. 刷新榜单查看页（rankings.html，自包含可直接浏览器打开） ——
+await import(`file://${join(HERE, "generate-html.mjs")}`).catch(e => console.error("html 生成失败:", e.message));
