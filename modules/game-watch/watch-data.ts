@@ -66,6 +66,7 @@ export interface WatchPageData {
     marketScore: number | null;
     researchScore: number | null;
     devScore: number | null;
+    watchScore: number | null;
     reasons: Array<{ key: string; value: string }>;
     mechanics: string[];
     mvpSuggestion: string | null;
