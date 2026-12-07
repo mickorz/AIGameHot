@@ -5,12 +5,15 @@ import { seedGameEntities } from "./entities.ts";
 import { discoverFromRankings } from "./discovery/ranking.ts";
 import { discoverFromNews } from "./discovery/news.ts";
 import { computeAllScores } from "./scoring/score.ts";
+import { analyzeDueGames } from "./analysis/profile.ts";
+import { computeTrends } from "./trends/aggregate.ts";
 
 export const gameWatchServerModule = defineServerModule({
   name: "game-watch",
   models: {
     "game-watch-prefilter": { label: "Game Watch 预筛", env: "GAME_WATCH_PREFILTER_MODEL", purposes: ["game_watch_prefilter"] },
     "game-watch-extract": { label: "Game Watch 提取", env: "GAME_WATCH_EXTRACT_MODEL", purposes: ["game_watch_extract"] },
+    "game-watch-profile": { label: "Game Watch 画像", env: "GAME_WATCH_PROFILE_MODEL", purposes: ["game_watch_profile"] },
   },
   schedules: [
     {
@@ -39,6 +42,20 @@ export const gameWatchServerModule = defineServerModule({
       cron: "0 8 * * *",
       missed: "once",
       run: computeAllScores,
+    },
+    {
+      // AI 玩法画像与可行性（Batch 3A/3B）：每日 08:30，证据指纹幂等。
+      name: "game-watch.analyze",
+      cron: "30 8 * * *",
+      missed: "once",
+      run: analyzeDueGames,
+    },
+    {
+      // 玩法趋势聚合（Batch 3C）：每日 09:30（画像后），纯程序计算。
+      name: "game-watch.trends",
+      cron: "30 9 * * *",
+      missed: "once",
+      run: computeTrends,
     },
   ],
 });

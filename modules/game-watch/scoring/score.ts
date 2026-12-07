@@ -70,12 +70,16 @@ export async function computeAllScores(): Promise<ScoringSummary> {
     const newsInputs = await loadNewsInputs(gameId);
     const newsResult = newsScore(newsInputs);
     if (newsResult.valid) newsValid += 1;
+    // research/developer 维度（Batch 3）：读最新画像评分
+    const [assessment] = await sql<{ research_score: number | null; developer_value_score: number | null }[]>`
+      SELECT research_score, developer_value_score FROM game_watch_assessments
+      WHERE game_id = ${gameId} ORDER BY created_at DESC LIMIT 1`;
 
     const result = computeWatchScore(
       marketResult.valid ? marketResult.score : null,
       newsResult.valid ? newsResult.score : null,
-      null,
-      null,
+      assessment?.research_score ?? null,
+      assessment?.developer_value_score ?? null,
       newsInputs.length,
     );
     const evidenceCount = newsInputs.length + (marketResult.valid ? 1 : 0);
@@ -84,7 +88,7 @@ export async function computeAllScores(): Promise<ScoringSummary> {
     // 同日同版本幂等：先删当日旧行
     await sql`DELETE FROM game_watch_scores WHERE game_id = ${gameId} AND algorithm_version = ${ALGORITHM_VERSION} AND computed_at::date = current_date`;
     await sql`INSERT INTO game_watch_scores (game_id, market_score, news_score, research_score, developer_value_score, watch_score, coverage, evidence_count, confidence, algorithm_version)
-      VALUES (${gameId}, ${marketResult.valid ? marketResult.score : null}, ${newsResult.valid ? newsResult.score : null}, null, null,
+      VALUES (${gameId}, ${marketResult.valid ? marketResult.score : null}, ${newsResult.valid ? newsResult.score : null}, ${assessment?.research_score ?? null}, ${assessment?.developer_value_score ?? null},
               ${result.watchScore}, ${result.coverage}, ${evidenceCount}, 0, ${ALGORITHM_VERSION})`;
   }
   return { games: items.length, marketValid, newsValid, watchworthy, date: new Date().toISOString().slice(0, 10) };
