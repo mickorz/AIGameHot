@@ -92,7 +92,7 @@ async function heatFor(sampleGameIds: number[], days: number): Promise<number | 
 /** 每日趋势入口：读画像（归一化）+ 评分 + 真实动能，聚合写快照（同日幂等）。 */
 export async function computeTrends(): Promise<{ rows: number; emerging: number; candidates: number }> {
   const games = await sql<{ game_id: number; genre_key: string | null; mechanics: string[]; platforms: string[]; market_score: number | null }[]>`
-    SELECT a.game_id,
+    SELECT DISTINCT ON (a.game_id) a.game_id,
       (a.profile->'normalized'->>'genrePrimary') AS genre_key,
       coalesce((SELECT array_agg(m) FROM jsonb_array_elements_text(a.profile->'normalized'->'mechanics') m), '{}') AS mechanics,
       coalesce((SELECT array_agg(DISTINCT pg.platform) FROM game_entity_platforms gep JOIN platform_games pg ON pg.id = gep.platform_game_id WHERE gep.game_id = a.game_id), '{}') AS platforms,
@@ -102,7 +102,10 @@ export async function computeTrends(): Promise<{ rows: number; emerging: number;
       SELECT market_score FROM game_watch_scores
       WHERE game_id = a.game_id AND algorithm_version = 1 ORDER BY computed_at DESC LIMIT 1
     ) s ON true
-    WHERE a.prompt_version = '1'`;
+    WHERE a.prompt_version = '1'
+    -- 4.1 补丁：每实体只取最新画像（证据变化产生多版本 assessments，
+    -- 不去重会重复计数、虚构增长游戏数、虚假达到 3 款趋势门槛）
+    ORDER BY a.game_id, a.created_at DESC, a.id DESC`;
   // 真实动能：逐游戏从排名历史回归计算（market 子分 momentum）
   const aggInput: AggInput[] = [];
   for (const g of games) {
