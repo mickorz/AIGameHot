@@ -10,7 +10,7 @@ export const gameWatchWebModule = defineWebModule({
     items: [
       {
         to: "/watch",
-        label: { zh: "游戏机会雷达", en: "Game opportunity radar" },
+        label: { zh: "游戏雷达", en: "Game radar" },
         icon: p => <IconSparkles {...p} />,
         covers: ["/watch"],
       },

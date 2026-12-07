@@ -1,4 +1,4 @@
-// /watch：游戏机会雷达——本周值得关注方向、游戏研究卡片墙、玩法趋势表。
+// /watch：游戏雷达——本周值得关注方向、游戏研究卡片墙、玩法趋势表。
 import { useLoaderData } from "react-router";
 import type { Route } from "./+types/watchlist";
 import type { WatchPageData, DirectionCard, GameCard } from "@aihot/game-watch/watch-data";
@@ -13,7 +13,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export function meta() {
   return [
-    { title: `游戏机会雷达 · AIGameHot` },
+    { title: `游戏雷达 · AIGameHot` },
     { name: "description", content: "发现值得研究的 H5 游戏与正在升温的玩法组合，追踪市场变化，为游戏开发者提供选题依据。" },
   ];
 }
@@ -121,7 +121,7 @@ export default function Watchlist() {
   const { data } = useLoaderData<typeof loader>();
   return (
     <main className="mx-auto max-w-[1100px] px-4 py-8">
-      <h1 className="text-2xl font-black">游戏机会雷达</h1>
+      <h1 className="text-2xl font-black">游戏雷达</h1>
       <p className="mt-1 text-sm text-ink-3">
         发现值得研究的游戏与正在升温的玩法组合 · 关注 {data.stats.games} 款 · 趋势组合 {data.stats.trendRows} 个 ·
         生成于 {new Date(data.generatedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })}（北京时间）
