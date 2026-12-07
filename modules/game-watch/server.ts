@@ -1,5 +1,6 @@
-// game-watch 的后端插座：实体种子与双渠道候选发现（Batch 1）。
-// AI 步骤（预筛/提取）经 models 插口声明，走 LLM_MODEL 默认模型，paidRequest 回执与预算熔断。
+// game-watch 的后端插座：实体种子、双渠道发现、评分、AI 画像、趋势聚合、
+// 生命周期（Batch 0-4A）、公开 API 与 Agent/MCP 的方向能力（Batch 4B）。
+import { z } from "zod";
 import { defineServerModule } from "@aihot/backend/modules";
 import { seedGameEntities } from "./entities.ts";
 import { discoverFromRankings } from "./discovery/ranking.ts";
@@ -7,6 +8,60 @@ import { discoverFromNews } from "./discovery/news.ts";
 import { computeAllScores } from "./scoring/score.ts";
 import { analyzeDueGames } from "./analysis/profile.ts";
 import { computeTrends } from "./trends/aggregate.ts";
+import { applyLifecycle } from "./lifecycle/transition.ts";
+import { registerWatchApi } from "./api.ts";
+import { loadWatchPage } from "./watch-data.ts";
+import type { WatchPageData } from "./watch-data.ts";
+
+function directionLines(data: WatchPageData): string[] {
+  const lines: string[] = [];
+  if (data.directions.length === 0) {
+    lines.push("数据积累中：暂无达到门槛的开发方向（门槛：至少 3 款独立游戏有市场信号）。");
+    return lines;
+  }
+  for (const d of data.directions) {
+    lines.push(`**${d.title}**（${d.note}）`);
+    lines.push(`- 机制：${d.mechanics.join(" + ") || "待分析"}${d.genre ? `，品类 ${d.genre}` : ""}`);
+    lines.push(`- 证明游戏 ${d.marketValidGames} 款（增长 ${d.growingGames} 款），覆盖 ${d.platforms} 个平台`);
+    for (const g of d.games.slice(0, 3)) lines.push(`  - ${g.name}（${g.platform}，市场 ${g.marketScore ?? "—"}${g.devScore !== null ? `，开发适配 ${g.devScore}` : ""}）`);
+    if (d.mvpSuggestion) lines.push(`- MVP 建议：${d.mvpSuggestion}`);
+  }
+  return lines;
+}
+
+const watchAbility = {
+  path: "/watch",
+  title: "本周游戏开发方向",
+  ask: "最近哪些 H5 游戏玩法正在升温、适合小团队开发",
+  answer: async () => {
+    const data = await loadWatchPage();
+    return ["## 本周值得关注方向", "", ...directionLines(data)].join("\n");
+  },
+  etagPrefix: "game-watch-",
+  cacheControl: "public, max-age=300",
+  mcp: {
+    tool: "get_watch_directions",
+    use: "for game development directions worth watching this week",
+    description: "返回本周 H5 游戏开发的值得关注的玩法方向：机制组合、证明游戏数、增长信号、平台覆盖与小团队 MVP 建议。",
+    input: z.object({}),
+    run: async () => {
+      const data = await loadWatchPage();
+      const structured = {
+        generatedAt: data.generatedAt,
+        directions: data.directions.map(d => ({
+          kind: d.kind, title: d.title, mechanics: d.mechanics, genre: d.genre,
+          marketValidGames: d.marketValidGames, growingGames: d.growingGames, platforms: d.platforms,
+          mvpSuggestion: d.mvpSuggestion, note: d.note,
+          games: d.games.map(g => ({ name: g.name, platform: g.platform, watchScore: g.watchScore, marketScore: g.marketScore, devScore: g.devScore })),
+        })),
+        trends: data.trends,
+        stats: data.stats,
+      };
+      const lines = data.directions.map(d => `${d.title}（${d.note}，${d.marketValidGames} 款有效，${d.growingGames} 款增长）`);
+      return { text: ["本周方向：", ...lines.map(l => "- " + l)].join("\n"), structured };
+    },
+  },
+} as const;
 
 export const gameWatchServerModule = defineServerModule({
   name: "game-watch",
@@ -15,6 +70,8 @@ export const gameWatchServerModule = defineServerModule({
     "game-watch-extract": { label: "Game Watch 提取", env: "GAME_WATCH_EXTRACT_MODEL", purposes: ["game_watch_extract"] },
     "game-watch-profile": { label: "Game Watch 画像", env: "GAME_WATCH_PROFILE_MODEL", purposes: ["game_watch_profile"] },
   },
+  http: registerWatchApi,
+  agent: { abilities: [watchAbility] },
   schedules: [
     {
       // 实体种子维护：每日 09:00，为新入库的平台游戏补实体/映射。
@@ -56,6 +113,13 @@ export const gameWatchServerModule = defineServerModule({
       cron: "30 9 * * *",
       missed: "once",
       run: computeTrends,
+    },
+    {
+      // 生命周期转换（Batch 4A）：每日 10:00（趋势后），确定性规则 + 人工覆盖。
+      name: "game-watch.lifecycle",
+      cron: "0 10 * * *",
+      missed: "once",
+      run: applyLifecycle,
     },
   ],
 });

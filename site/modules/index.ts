@@ -3,5 +3,6 @@
 // pages' parts. Each list keeps the order its entries appear in on the site.
 import type { ModuleDeclaration } from "@aihot/contracts/modules";
 import { rankingsModule } from "@aihot/platform-rankings/module";
+import { gameWatchModule } from "@aihot/game-watch/module";
 
-export const MODULES: readonly ModuleDeclaration[] = [rankingsModule];
+export const MODULES: readonly ModuleDeclaration[] = [rankingsModule, gameWatchModule];
