@@ -79,7 +79,13 @@ function GameCardView({ g }: { g: GameCard }) {
   const letter = g.name.slice(0, 1).toUpperCase();
   const hue = [...g.name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 360;
   return (
-    <article className="flex gap-3 rounded-xl border border-line bg-white p-3">
+    <a
+      href={g.url ?? undefined}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`flex gap-3 rounded-xl border border-line bg-white p-3 transition-shadow ${g.url ? "hover:shadow-md" : ""}`}
+      title={g.url ? "打开游戏页面" : undefined}
+    >
       {g.cover ? (
         <img src={g.cover} alt={g.name} loading="lazy" referrerPolicy="no-referrer" className="h-20 w-28 shrink-0 rounded-lg object-cover" />
       ) : (
@@ -106,7 +112,8 @@ function GameCardView({ g }: { g: GameCard }) {
         {g.mvpSuggestion && <p className="mt-2 line-clamp-2 text-xs text-ink-2">{g.mvpSuggestion}</p>}
         {g.risks.length > 0 && <p className="mt-1 line-clamp-1 text-xs text-ink-3">风险：{g.risks.join("；")}</p>}
       </div>
-    </article>
+      {g.url && <span aria-hidden className="self-start shrink-0 text-ink-3">↗</span>}
+    </a>
   );
 }
 
