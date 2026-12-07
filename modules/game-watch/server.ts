@@ -4,6 +4,7 @@ import { defineServerModule } from "@aihot/backend/modules";
 import { seedGameEntities } from "./entities.ts";
 import { discoverFromRankings } from "./discovery/ranking.ts";
 import { discoverFromNews } from "./discovery/news.ts";
+import { computeAllScores } from "./scoring/score.ts";
 
 export const gameWatchServerModule = defineServerModule({
   name: "game-watch",
@@ -31,6 +32,13 @@ export const gameWatchServerModule = defineServerModule({
       name: "game-watch.discover-news",
       cron: "*/30 * * * *",
       run: discoverFromNews,
+    },
+    {
+      // 关注评分：每日 08:00（榜单发现 07:30 之后），确定性计算写评分快照。
+      name: "game-watch.compute-score",
+      cron: "0 8 * * *",
+      missed: "once",
+      run: computeAllScores,
     },
   ],
 });
