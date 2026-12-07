@@ -65,6 +65,11 @@ const watchAbility = {
 
 export const gameWatchServerModule = defineServerModule({
   name: "game-watch",
+  llms: () => ({
+    api: [
+      "GET /api/v1/watch —— Game Watch 游戏雷达：本周值得关注的玩法方向（趋势组合与单游戏信号）、游戏研究卡片（关注指数/覆盖度/机制/MVP 建议/风险）与玩法趋势表",
+    ],
+  }),
   models: {
     "game-watch-prefilter": { label: "Game Watch 预筛", env: "GAME_WATCH_PREFILTER_MODEL", purposes: ["game_watch_prefilter"] },
     "game-watch-extract": { label: "Game Watch 提取", env: "GAME_WATCH_EXTRACT_MODEL", purposes: ["game_watch_extract"] },

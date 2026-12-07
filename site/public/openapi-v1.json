@@ -3167,6 +3167,104 @@
           }
         }
       }
+    },
+    "/api/v1/rankings": {
+      "get": {
+        "summary": "五平台榜单每日快照",
+        "description": "Playgama（Trending/Top Growth/New）、itch.io Top Sellers、Poki Popular、CrazyGames HOT 的完整排名：rank/slug/name/change（new/up/down/out）/streakDays。匿名只读。",
+        "responses": {
+          "200": {
+            "description": "榜单快照",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/games": {
+      "get": {
+        "summary": "游戏库大全",
+        "description": "全部已采集游戏的目录（按平台筛选、名称搜索、分页）：名称、封面、平台、当前/最佳排名、在榜天数、游玩次数。",
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "平台筛选（poki/playgama/crazygames/itch/bilibili_btoy）"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "名称或 slug 搜索"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "页码（默认 1）"
+          },
+          {
+            "name": "ps",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "每页条数（默认 60，上限 120）"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "游戏目录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/watch": {
+      "get": {
+        "summary": "Game Watch 游戏雷达",
+        "description": "本周值得关注的玩法方向（趋势组合与单游戏信号）、游戏研究卡片（关注指数/覆盖度/机制/MVP 建议/风险）与玩法趋势表。",
+        "responses": {
+          "200": {
+            "description": "方向与研究卡片",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "数据积累中",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

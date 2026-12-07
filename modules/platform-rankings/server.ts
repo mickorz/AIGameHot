@@ -62,6 +62,13 @@ const rankingsAbility = {
 
 export const rankingsServerModule = defineServerModule({
   name: "platform-rankings",
+  llms: () => ({
+    api: [
+      "GET /api/v1/rankings —— 五平台榜单每日快照（Playgama Trending/Top Growth/New、itch.io Top Sellers、Poki Popular、CrazyGames HOT），含排名、slug、名称、每日变化与连续在榜天数",
+      "GET /api/v1/games —— 全部已采集游戏目录（270 款），可按平台筛选、按名称搜索，含当前/最佳排名、在榜天数、游玩次数、封面",
+      "GET /feed/rankings.xml —— 榜单 RSS（每榜每日一条，Top 10 与变化摘要）",
+    ],
+  }),
   schedules: [
     {
       // 每日 07:00（北京时间）采集各平台榜单。错过（worker 停机跨过 07:00）补跑一次。
