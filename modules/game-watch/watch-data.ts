@@ -55,6 +55,21 @@ export interface TrendRowView {
 
 export interface WatchPageData {
   generatedAt: string;
+  dailyRecommendation: {
+    date: string;
+    pickType: "featured" | "research_candidate" | "none";
+    gameId: number | null;
+    name: string | null;
+    cover: string | null;
+    url: string | null;
+    platform: string | null;
+    marketScore: number | null;
+    researchScore: number | null;
+    devScore: number | null;
+    reasons: Array<{ key: string; value: string }>;
+    mechanics: string[];
+    mvpSuggestion: string | null;
+  } | null;
   stats: { games: number; featured: number; watching: number; trendRows: number };
   directions: DirectionCard[];
   games: GameCard[];
@@ -145,6 +160,9 @@ function trendCard(t: TrendRowView, members: GameRow[]): DirectionCard {
 }
 
 export async function loadWatchPage(): Promise<WatchPageData> {
+  const today = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+  const [pick] = await sql<{ pick_type: string; game_id: number | null; name: string | null; selection_reasons: unknown; score_snapshot: { selectionScore?: number; researchScore?: number; developerValueScore?: number; watchScore?: number } | null }[]>
+    `SELECT pick_type, game_id, (SELECT canonical_name FROM game_entities WHERE id = game_watch_daily_picks.game_id) AS name, selection_reasons, score_snapshot FROM game_watch_daily_picks WHERE recommendation_date = ${today} LIMIT 1`;
   const games = await loadGameRows();
   const visible = games.filter(g => !(g.manual_override as { ignored?: boolean } | null)?.ignored);
   const directions = await loadDirections(visible);
@@ -154,7 +172,21 @@ export async function loadWatchPage(): Promise<WatchPageData> {
       platform_count AS "platformCount", heat_7d AS "heat7d", trend_status AS "trendStatus"
     FROM genre_trend_snapshots WHERE algorithm_version = ${TREND_ALGORITHM_VERSION} AND computed_at::date = current_date
     ORDER BY market_valid_game_count DESC, game_count DESC LIMIT 20`;
+  let dailyRecommendation: WatchPageData["dailyRecommendation"] = null;
+  if (pick && pick.pick_type !== "none") {
+    const [g] = games.filter(x => x.game_id === pick.game_id);
+    const reasons = typeof pick.selection_reasons === "string" ? JSON.parse(pick.selection_reasons) : pick.selection_reasons ?? [];
+    dailyRecommendation = {
+      date: today, pickType: pick.pick_type as "featured" | "research_candidate",
+      gameId: pick.game_id, name: pick.name, cover: g?.cover ?? null, url: g?.url ?? null,
+      platform: g?.platforms?.[0] ?? null, marketScore: g?.market_score ?? null,
+      researchScore: pick.score_snapshot?.researchScore ?? null,
+      watchScore: pick.score_snapshot?.watchScore ?? null, devScore: g?.developer_value_score ?? null,
+      reasons, mechanics: g?.mechanics ?? [], mvpSuggestion: g?.mvp_suggestion ?? null,
+    };
+  }
   return {
+    dailyRecommendation,
     generatedAt: new Date().toISOString(),
     stats: {
       games: visible.length,
