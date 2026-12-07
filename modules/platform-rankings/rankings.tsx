@@ -91,7 +91,7 @@ function BoardSection({ board, history }: { board: RankingsPage["boards"][number
   return (
     <section className="mt-10">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="border-l-4 border-accent pl-2.5 text-lg font-bold">{board.title} <span className="text-sm font-normal text-ink-3">（{board.entries.length} 款）</span></h2>
+        <h2 className="border-l-4 border-accent pl-2.5 text-lg font-bold">{board.title} <span className="text-sm font-normal text-ink-3">（{board.entries.length} 款 · 更新于 {new Date(board.capturedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}）</span></h2>
         <div className="flex gap-1" role="group" aria-label="排序方式">
           {SORTS.map(s => (
             <button
