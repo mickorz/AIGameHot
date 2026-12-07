@@ -9,6 +9,7 @@ import { computeAllScores } from "./scoring/score.ts";
 import { analyzeDueGames } from "./analysis/profile.ts";
 import { computeTrends } from "./trends/aggregate.ts";
 import { applyLifecycle } from "./lifecycle/transition.ts";
+import { gameWatchAbilities } from "./abilities.ts";
 import { registerWatchApi } from "./api.ts";
 import { loadWatchPage } from "./watch-data.ts";
 import type { WatchPageData } from "./watch-data.ts";
@@ -76,7 +77,7 @@ export const gameWatchServerModule = defineServerModule({
     "game-watch-profile": { label: "Game Watch 画像", env: "GAME_WATCH_PROFILE_MODEL", purposes: ["game_watch_profile"] },
   },
   http: registerWatchApi,
-  agent: { abilities: [watchAbility] },
+  agent: { abilities: [watchAbility, ...gameWatchAbilities] },
   schedules: [
     {
       // 实体种子维护：每日 09:00，为新入库的平台游戏补实体/映射。
