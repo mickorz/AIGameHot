@@ -1,0 +1,8 @@
+{
+  "name": "@aihot/game-watch",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.ts"
+  }
+}
