@@ -118,3 +118,16 @@
 1. 新能力 → `packages/<name>/src/`，并在守卫的分层表登记层级。
 2. 新入口 → `apps/<name>/src/`，复用 packages 的装配函数，不复制业务逻辑。
 3. 需要跨包类型 → 放 L1 契约模块，两边都 import 它，不要互引实现。
+
+## MCP 工具列表同步（强制）
+
+新增、修改或删除对外功能（榜单、游戏库、方向推荐、日报等任何会暴露给 Agent/MCP 的能力）时，
+**必须同步更新 MCP 工具集**，保持工具列表与实际功能一致：
+
+1. 新增对外能力 → 在对应模块的 `ServerModule.agent.abilities` 中注册 MCP 工具（`tool` 名、`description`、`input` schema、`run`），并在 `WebModule.agent.tools` 中添加 /agent 页 MCP 工具表的展示行。
+2. 修改已有能力的参数或返回 → 同步更新对应 ability 的 `description` / `input` schema 与 web.tsx 里的展示行。
+3. 删除或下线能力 → 同步移除 ability 与 tools 展示行，不要留下调用必失败的僵尸工具。
+4. 涉及新端点 → 同步更新 `site/public/openapi-v1.json`（公开 API 文档）与 `/agent` 页对应面板的 curl 示例。
+5. 验证：`npm run typecheck` 通过后，用 MCP `tools/list` 实际调用确认工具清单完整、每个工具可调用（避免"列表里有但调不通"的僵尸工具）。
+
+不做的后果：Agent 看到的工具列表与实际能力漂移——列表里有调不通的僵尸工具，或实际能力没暴露给 Agent。
