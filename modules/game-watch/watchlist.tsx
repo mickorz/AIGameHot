@@ -119,6 +119,7 @@ function GameCardView({ g }: { g: GameCard }) {
 
 export default function Watchlist() {
   const { data } = useLoaderData<typeof loader>();
+  const pick = data.dailyRecommendation;
   return (
     <main className="mx-auto max-w-[1100px] px-4 py-8">
       <h1 className="text-2xl font-black">游戏雷达</h1>
@@ -126,6 +127,49 @@ export default function Watchlist() {
         发现值得研究的游戏与正在升温的玩法组合 · 关注 {data.stats.games} 款 · 趋势组合 {data.stats.trendRows} 个 ·
         生成于 {new Date(data.generatedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })}（北京时间）
       </p>
+
+      {pick && pick.pickType !== "none" && (
+        <section className="mt-6 rounded-xl border-2 border-accent/40 bg-[#f6f8ff] p-5" aria-label="今日游戏推荐">
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold tracking-wide text-white">DAILY PICK</span>
+            <span className="text-xs text-ink-3">{pick.date} · 每日更新</span>
+          </div>
+          <h2 className="mt-2 text-xl font-black">今日游戏推荐</h2>
+          <div className="mt-4 flex gap-4">
+            {pick.cover && <img src={pick.cover} alt={pick.name ?? ""} referrerPolicy="no-referrer" className="h-28 w-40 shrink-0 rounded-lg object-cover" />}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="text-lg font-bold">{pick.name}</span>
+                <span className="rounded-full bg-[#e2f5ea] px-2 py-0.5 text-xs font-semibold text-[#1a9e55]">单游戏研究推荐</span>
+              </div>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {pick.platform && <span className="rounded bg-[#eef1fb] px-1.5 py-0.5 text-xs">{pick.platform}</span>}
+                {pick.mechanics.map(m => <span key={m} className="rounded bg-[#e2f5ea] px-1.5 py-0.5 text-xs text-[#1a9e55]">{m}</span>)}
+              </div>
+              <dl className="mt-2 grid grid-cols-4 gap-2 text-center text-xs">
+                <div><dt className="text-ink-3">市场表现</dt><dd className="font-bold">{pick.marketScore ?? "—"}</dd></div>
+                <div><dt className="text-ink-3">研究价值</dt><dd className="font-bold">{pick.researchScore ?? "—"}</dd></div>
+                <div><dt className="text-ink-3">开发适配</dt><dd className="font-bold">{pick.devScore ?? "—"}</dd></div>
+                <div><dt className="text-ink-3">关注指数</dt><dd className="font-bold">{pick.watchScore ?? "—"}</dd></div>
+              </dl>
+              {pick.url && (
+                <a href={pick.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block rounded bg-accent px-4 py-1.5 text-sm font-semibold text-white hover:opacity-90">
+                  查看游戏 ↗
+                </a>
+              )}
+            </div>
+          </div>
+          {pick.reasons.length > 0 && (
+            <div className="mt-4">
+              <h3 className="text-sm font-bold">为什么今天推荐？</h3>
+              <ul className="mt-1.5 space-y-1 text-sm">
+                {pick.reasons.map(r => <li key={r.key}>· {r.value}</li>)}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
 
       {data.directions.length > 0 ? (
         <>
