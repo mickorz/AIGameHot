@@ -28,9 +28,11 @@ export async function loadEvidencePack(gameId: number): Promise<GameEvidencePack
     LEFT JOIN ranking_boards b ON b.id = s.board_id
     WHERE gep.game_id = ${gameId}
     GROUP BY pg.platform, pg.name`;
-  const newsClaims = await sql<{ factTitle: string; eventType: string; quotes: string[] }[]>`
+  // 4.1：证据含 fact 三元组（subject/action/object 是结构抽取的原文，description 级证据）
+  const newsClaims = await sql<{ factTitle: string; eventType: string; quotes: string[]; triples: string[] }[]>`
     SELECT f.title AS "factTitle", l.event_type AS "eventType",
-      coalesce(array_agg(distinct f.title), '{}') AS quotes
+      coalesce(array_agg(distinct f.title), '{}') AS quotes,
+      coalesce(array_agg(distinct concat_ws(' ', f.subject, f.action, f.object)), '{}') AS triples
     FROM game_watch_news_links l
     JOIN facts f ON f.id = l.fact_id
     WHERE l.game_id = ${gameId} AND l.confidence >= 0.5
@@ -38,7 +40,7 @@ export async function loadEvidencePack(gameId: number): Promise<GameEvidencePack
   const pack = {
     gameId, canonicalName: entity.canonical_name,
     platformGames: platformGames.map(p => ({ platform: p.platform, name: p.name, boardTitles: p.boardTitles ?? [] })),
-    newsClaims: newsClaims.map(n => ({ factTitle: n.factTitle, eventType: n.eventType, quotes: n.quotes ?? [] })),
+    newsClaims: newsClaims.map(n => ({ factTitle: n.factTitle, eventType: n.eventType, quotes: [...(n.quotes ?? []), ...(n.triples ?? [])].filter(q => q && q.length > 0) })),
   };
   const fingerprint = createHash("sha256").update(JSON.stringify(pack)).digest("hex").slice(0, 24);
   return { ...pack, fingerprint };

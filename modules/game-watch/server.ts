@@ -76,7 +76,7 @@ export const gameWatchServerModule = defineServerModule({
     {
       // 实体种子维护：每日 09:00，为新入库的平台游戏补实体/映射。
       name: "game-watch.seed-entities",
-      cron: "0 9 * * *",
+      cron: "15 7 * * *",
       missed: "once",
       run: seedGameEntities,
     },
@@ -94,9 +94,16 @@ export const gameWatchServerModule = defineServerModule({
       run: discoverFromNews,
     },
     {
-      // 关注评分：每日 08:00（榜单发现 07:30 之后），确定性计算写评分快照。
+      // 市场/新闻评分：每日 08:00（榜单发现后），此时画像尚未生成，只算确定性维度。
       name: "game-watch.compute-score",
       cron: "0 8 * * *",
+      missed: "once",
+      run: computeAllScores,
+    },
+    {
+      // 综合评分回算（4.1）：09:00 在 AI 画像（08:30）之后重算——research/developer 分进入当日评分快照。
+      name: "game-watch.recompute-score",
+      cron: "0 9 * * *",
       missed: "once",
       run: computeAllScores,
     },

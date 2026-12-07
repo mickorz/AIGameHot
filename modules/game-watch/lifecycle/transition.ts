@@ -15,7 +15,11 @@ export interface LifecycleSummary {
 
 /** 纯函数：单条目的目标状态（人工忽略冻结状态机）。 */
 export function targetStatus(current: string, latest: { watchScore: number | null; coverage: number; validDimensions: number; researchDone: boolean; recentWatchScores: number[]; daysSinceEvidence: number; hasSignalToday: boolean }): { status: string; reason: string } | null {
-  if (current === "archived") return null; // 归档终态，仅强信号唤醒
+  if (current === "archived") {
+    // 归档可被强信号重新唤醒（产品方案：任意状态 → Watching）；否则终态
+    if (latest.hasSignalToday) return { status: "watching", reason: "归档后重新出现强信号" };
+    return null;
+  }
   if (latest.hasSignalToday && current !== "watching" && current !== "featured") return { status: "watching", reason: "当日新信号" };
   if (current === "candidate") {
     if (latest.coverage >= 0.5 && latest.validDimensions >= 2) return { status: "watching", reason: "两类有效信号" };
@@ -59,13 +63,21 @@ export async function applyLifecycle(): Promise<LifecycleSummary> {
     const recent = await sql<{ watch_score: number | null }[]>`
       SELECT watch_score FROM game_watch_scores WHERE game_id = ${item.game_id} AND algorithm_version = 1
       ORDER BY computed_at DESC LIMIT 3`;
-    const [evidence] = await sql<{ last_signal: string | null }[]>`
-      SELECT greatest(
-        (SELECT max(rc.created_at)::text FROM ranking_changes rc WHERE rc.game_id IN (SELECT platform_game_id FROM game_entity_platforms WHERE game_id = ${item.game_id}) AND rc.capture_date >= current_date),
+    // 强信号 = 当日（北京时间口径用日期边界）的新上榜或上升（跌出 out 不提升关注等级）
+    const [signal] = await sql<{ has_today: boolean; last_signal: string | null }[]>`
+      SELECT (
+        EXISTS (SELECT 1 FROM ranking_changes rc
+                WHERE rc.game_id IN (SELECT platform_game_id FROM game_entity_platforms WHERE game_id = ${item.game_id})
+                  AND rc.capture_date = current_date AND rc.change_type IN ('new', 'up'))
+        OR EXISTS (SELECT 1 FROM game_watch_news_links l
+                   WHERE l.game_id = ${item.game_id} AND l.created_at::date = current_date)
+      ) AS has_today,
+      greatest(
+        (SELECT max(rc.created_at)::text FROM ranking_changes rc WHERE rc.game_id IN (SELECT platform_game_id FROM game_entity_platforms WHERE game_id = ${item.game_id}) AND rc.change_type IN ('new', 'up')),
         (SELECT max(l.created_at)::text FROM game_watch_news_links l WHERE l.game_id = ${item.game_id})
       ) AS last_signal`;
-    const daysSinceEvidence = evidence?.last_signal ? Math.floor((Date.now() - new Date(evidence.last_signal).getTime()) / 86_400_000) : 999;
-    const hasSignalToday = daysSinceEvidence === 0;
+    const daysSinceEvidence = signal?.last_signal ? Math.floor((Date.now() - new Date(signal.last_signal).getTime()) / 86_400_000) : 999;
+    const hasSignalToday = signal?.has_today === true;
 
     const pinned = item.manual_override?.pinned === true;
     const to = targetStatus(item.status, {

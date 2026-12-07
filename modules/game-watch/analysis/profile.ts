@@ -102,13 +102,17 @@ export function feasibilityScore(f: Assessment["feasibility"]): number | null {
   return Math.round(parts.reduce((a, [s, weight]) => a + s * weight, 0) / w);
 }
 
-/** 画像研究分（0-100，确定性：证据充实的机制 + 循环置信度）。 */
+/** 画像研究分（0-100，确定性：证据充实的机制 + 循环置信度）。
+ * 4.1 约束：全部证据都是 inference 级（仅名称/上下文推测）时封顶 60——
+ * 没有实际游戏内容或官方描述佐证，不得产生高可信度研究分。 */
 export function profileResearchScore(a: Assessment, normalized: NormalizedProfile): number | null {
   const evidencedMechanics = a.mechanicEvidence.filter(m => m.evidence.length > 0).length;
   if (evidencedMechanics === 0 && normalized.mechanics.length === 0) return null;
   const loopConfidence = { observed: 100, description: 80, inference: 60, unknown: 0 }[a.profile.gameplayLoop.confidence];
   const breadth = Math.min(100, evidencedMechanics * 25 + normalized.mechanics.length * 10);
-  return Math.round(0.6 * breadth + 0.4 * loopConfidence);
+  const raw = Math.round(0.6 * breadth + 0.4 * loopConfidence);
+  const allInference = a.mechanicEvidence.every(m => m.evidence.every(e => e.type === "inference"));
+  return allInference ? Math.min(raw, 60) : raw;
 }
 
 /** 分析一个游戏：证据包 → AI → 校验 → 归一化 → 入库 game_watch_assessments。 */
