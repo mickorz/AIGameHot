@@ -45,6 +45,7 @@ export const rankingsWebModule = defineWebModule({
   },
   agent: async () => ({
     default: {
+      tools: [{ name: "aigamehot_get_rankings", does: { zh: "五平台榜单排名与每日变化", en: "Game platform rankings and daily changes" }, ask: { zh: "现在各平台榜单第一名是谁？", en: "Which game tops the boards?" } }],
       tracks: [{
       key: "rankings",
       name: "游戏榜单",

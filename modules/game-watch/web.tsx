@@ -45,6 +45,7 @@ export const gameWatchWebModule = defineWebModule({
   },
   agent: async () => ({
     default: {
+      tools: [{ name: "aigamehot_get_watch_directions", does: { zh: "本周值得关注的玩法方向与 MVP 建议", en: "This week's gameplay directions and MVP suggestions" }, ask: { zh: "最近什么玩法在升温？", en: "What gameplay is trending?" } }],
       tracks: [{
       key: "watch-directions",
       name: "方向雷达",

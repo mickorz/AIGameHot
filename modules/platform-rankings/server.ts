@@ -1,30 +1,25 @@
-// platform-rankings 的后端插座：每日榜单采集、公开 API、榜单 RSS 与 Agent/MCP 的榜单能力。
+// platform-rankings 的后端插座：榜单公开 API、RSS、Agent/MCP 能力与 llms 描述。
 import { z } from "zod";
 import { defineServerModule } from "@aihot/backend/modules";
-import { captureAllBoards } from "./capture.ts";
-import { registerRankingsApi } from "./api.ts";
 import { loadRankingsPage } from "./api-data.ts";
 import { rankingsFeedXml } from "./feed.ts";
-
-const boardKey = z.enum(["trending", "top_growth", "new", "popular", "top_sellers"]).optional();
 
 const rankingsAbility = {
   path: "/rankings",
   title: "游戏平台榜单",
-  ask: "H5 游戏平台的 Top / Trending 榜单排名与每日变化",
+  ask: "五平台榜单排名与每日变化",
   answer: async () => {
     const data = await loadRankingsPage();
-    if (!data) return "还没有榜单快照。每日 07:00（北京时间）自动采集各平台榜单。";
-    const lines: string[] = [`最近采集：${new Date(data.capturedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })}（北京时间）。`];
+    if (!data) return "还没有榜单快照（每日 07:00 采集）。";
+    const lines: string[] = [];
     for (const board of data.boards) {
-      lines.push(``, `**${board.title}**（${board.entries.length} 款）`);
+      lines.push(`**${board.title}**（${board.entries.length} 款）`);
       for (const e of board.entries.slice(0, 10)) {
         const c = e.change;
-        const mark = !c ? "" : c.type === "new" ? "（新上榜）" : c.type === "up" ? `（↑${c.amount}，原第 ${c.from}）` : c.type === "down" ? `（↓${c.amount}）` : "";
+        const mark = !c ? "" : c.type === "new" ? "（新上榜）" : c.type === "up" ? `（↑${c.amount}）` : c.type === "down" ? `（↓${c.amount}）` : "";
         lines.push(`${e.rank}. ${e.name}${mark}`);
       }
     }
-    lines.push("", "来源 playgama.com 等平台首页的每日快照；排名按平台展示顺序。");
     return lines.join("\n");
   },
   etagPrefix: "rankings-",
@@ -32,28 +27,25 @@ const rankingsAbility = {
   mcp: {
     tool: "get_rankings",
     use: "for game platform leaderboard rankings and daily changes",
-    description: "返回 H5 游戏平台（Playgama 等）各榜单的当前排名、每日变化与连续在榜天数。可选指定榜单 key（trending / top_growth / new / popular / top_sellers）与条数上限。",
-    input: z.object({ board: boardKey, limit: z.number().int().min(1).max(50).optional() }),
+    description: "返回五平台（Playgama/itch.io/Poki/CrazyGames/B站 BToy）榜单的当前排名、每日变化（新上榜/上升/下降/跌出）与连续在榜天数。可选指定榜单与条数上限。",
+    input: z.object({ board: z.string().optional(), limit: z.number().int().min(1).max(50).optional() }),
     run: async (args: Record<string, unknown>) => {
       const data = await loadRankingsPage();
-      if (!data) return { text: "还没有榜单快照（每日 07:00 自动采集）。", structured: { boards: [] } };
-      const wanted = typeof args.board === "string" ? [args.board] : data.boards.map((b: { key: string }) => b.key);
+      if (!data) return { text: "还没有榜单快照。", structured: { boards: [] } };
+      const wanted = typeof args.board === "string" ? [args.board] : data.boards.map(b => b.key);
       const limit = typeof args.limit === "number" ? args.limit : 10;
       const boards = data.boards.filter(b => wanted.includes(b.key)).map(board => ({
-        key: board.key, title: board.title, capturedAt: board.capturedAt,
-        entries: board.entries.slice(0, limit).map(e => ({
-          rank: e.rank, name: e.name, slug: e.slug, change: e.change, streakDays: e.streakDays,
-        })),
+        key: board.key, title: board.title,
+        entries: board.entries.slice(0, limit),
       }));
       const lines: string[] = [];
       for (const board of boards) {
-        lines.push(`**${board.title}**（${board.entries.length} 款，采集于 ${board.capturedAt.slice(0, 10)}）`);
+        lines.push(`**${board.title}**（${board.entries.length} 款）`);
         for (const e of board.entries) {
           const c = e.change;
           const mark = !c ? "" : c.type === "new" ? "（新上榜）" : c.type === "up" ? `（↑${c.amount}）` : c.type === "down" ? `（↓${c.amount}）` : "";
-          lines.push(`${e.rank}. ${e.name}${mark}${e.streakDays ? ` · 连续 ${e.streakDays} 天` : ""}`);
+          lines.push(`${e.rank}. ${e.name}${mark}`);
         }
-        lines.push("");
       }
       return { text: lines.join("\n"), structured: { platform: data.platform, capturedAt: data.capturedAt, boards } };
     },
@@ -69,17 +61,23 @@ export const rankingsServerModule = defineServerModule({
       "GET /feed/rankings.xml —— 榜单 RSS（每榜每日一条，Top 10 与变化摘要）",
     ],
   }),
-  schedules: [
-    {
-      // 每日 07:00（北京时间）采集各平台榜单。错过（worker 停机跨过 07:00）补跑一次。
-      name: "rankings.capture",
-      cron: "0 7 * * *",
-      missed: "once",
-      run: captureAllBoards,
-    },
-  ],
   http: (app) => {
-    registerRankingsApi(app);
+    app.get("/api/v1/rankings", async (_req, reply) => {
+      const data = await loadRankingsPage();
+      if (!data) return reply.code(503).header("Cache-Control", "public, max-age=60").send({ error: "no rankings captured yet" });
+      return reply.header("Cache-Control", "public, max-age=60, s-maxage=300").send(data);
+    });
+    app.get("/api/v1/games", async (req, reply) => {
+      const q = req.query as { platform?: string; q?: string; page?: string; ps?: string };
+      const { loadGamesCatalog, loadGamePlatforms } = await import("./api-data.ts");
+      const data = await loadGamesCatalog({
+        platform: q.platform ?? null, q: q.q ?? null,
+        page: Number.parseInt(q.page ?? "1", 10) || 1,
+        ps: Number.parseInt(q.ps ?? "60", 10) || 60,
+      });
+      const platforms = await loadGamePlatforms();
+      return reply.header("Cache-Control", "public, max-age=60, s-maxage=300").send({ ...data, platforms });
+    });
     // 榜单 RSS：每榜每日一条（Top 10 与变化摘要）。
     app.get("/feed/rankings.xml", async (_req, reply) => {
       const xml = await rankingsFeedXml();
@@ -90,5 +88,3 @@ export const rankingsServerModule = defineServerModule({
   agent: { abilities: [rankingsAbility] },
 });
 
-// boardKey 的枚举给 MCP input 与 RSS 之外的调用方复用（保持一处定义）。
-export type BoardKey = z.infer<typeof boardKey>;
