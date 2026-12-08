@@ -29,3 +29,6 @@ fontsource-noto-sans-sc-*.tgz
 # dev-examples 运行产物（日志等），脚本本身入库
 dev-examples/**/*.log
 dev-examples/*-shots/
+
+# 本地参考：sgames 站点镜像（Windows junction，不入库）
+thirdparties/sgames/
