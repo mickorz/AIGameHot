@@ -4,6 +4,10 @@
 @source "../../../site/brand";
 @source "../../../site/changelog";
 @source "../../../modules/*/{web.tsx,web/**}";
+@source "../../../modules/game-watch/watchlist.tsx";
+@source "../../../modules/platform-rankings/rankings.tsx";
+@source "../../../modules/platform-rankings/games.tsx";
+@source "../../../modules/platform-rankings/library.tsx";
 
 /* ---------------------------------------------------------------------------
    Design tokens: warm off-white paper, ink text, one teal accent (cyan in
