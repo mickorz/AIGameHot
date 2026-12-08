@@ -13,8 +13,19 @@ type Loader = {
   page: number;
   ps: number;
   platforms: Array<{ platform: string; games: number }>;
+  tagCounts: Array<{ tag: string; games: number }>;
   games: GamesCatalogRow[];
-  query: { platform?: string; q?: string; sort?: string; new?: string };
+  query: { platform?: string; q?: string; sort?: string; new?: string; tag?: string };
+};
+
+/** 分类标签的中文显示名（词表内的英文标准写法 → 中文；已是中文的标签原样展示）。 */
+const TAG_LABEL: Record<string, string> = {
+  Simulation: "模拟经营", Action: "动作射击", Arcade: "街机", Racing: "竞速", Puzzle: "益智",
+  Skill: "技巧", Sports: "体育", Clicker: "点击", Strategy: "策略", Physics: "物理",
+  Multiplayer: "多人", Adventure: "冒险", Idle: "放置挂机", Runner: "跑酷",
+  "Hidden Object": "找东西", Horror: "恐怖", Merge: "消除", Crafting: "建造", Drawing: "绘画",
+  Stickman: "火柴人", Casual: "休闲", Cooking: "烹饪", "Dress-up": "换装", Minecraft: "我的世界",
+  Trivia: "问答", Match: "三消", Word: "文字",
 };
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -24,6 +35,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     q: url.searchParams.get("q") ?? undefined,
     sort: url.searchParams.get("sort") ?? undefined,
     new: url.searchParams.get("new") ?? undefined,
+    tag: url.searchParams.get("tag") ?? undefined,
   };
   // 随机开玩：取一款有链接的游戏 302 过去，不留中间页。
   if (query.sort === "random") {
@@ -62,29 +74,8 @@ function chipHref(query: { platform?: string; q?: string; sort?: string; new?: s
 const chip = (active: boolean) => `rounded-full px-3.5 py-1.5 text-xs font-semibold ${active ? "bg-accent text-white" : "bg-line/60 text-ink-2 hover:bg-line"}`;
 
 /** 侧栏分类（复刻 sgames 左栏）：点击按名称关键词搜索；覆盖随采集增长，后续接入真实 tags 数据。 */
-const CATEGORIES: Array<{ label: string; q: string }> = [
-  { label: "射击", q: "shooter" },
-  { label: "益智", q: "puzzle" },
-  { label: "消除", q: "merge" },
-  { label: "三消", q: "match" },
-  { label: "模拟经营", q: "simulator" },
-  { label: "放置挂机", q: "idle" },
-  { label: "点击", q: "clicker" },
-  { label: "竞速", q: "racing" },
-  { label: ".io 对战", q: ".io" },
-  { label: "塔防", q: "tower" },
-  { label: "生存", q: "survival" },
-  { label: "恐怖", q: "horror" },
-  { label: "双人", q: "2 player" },
-  { label: "足球", q: "football" },
-  { label: "篮球", q: "basketball" },
-  { label: "烹饪", q: "cook" },
-  { label: "换装打扮", q: "dress" },
-  { label: "绘画", q: "draw" },
-];
-
-/** sgames 风格左侧分类栏（桌面 sticky；手机折叠为横向滚动行）。 */
-function CategoryNav({ activeQ, activePlatform, activeSort, activeNew }: { activeQ: string; activePlatform: string; activeSort?: string; activeNew?: boolean }) {
+/** 侧栏分类：从 API 的 tagCounts（真实标签 + 数量）动态生成，替代早期的关键词搜索分类。 */
+function CategoryNav({ activeQ, activePlatform, activeSort, activeNew, activeTag, tagCounts }: { activeQ: string; activePlatform: string; activeSort?: string; activeNew?: boolean; activeTag?: string; tagCounts: Array<{ tag: string; games: number }> }) {
   const item = (label: string, href: string, active: boolean) => (
     <a href={href} className={`block rounded-lg px-3 py-1.5 text-sm ${active ? "bg-accent/10 font-semibold text-accent" : "text-ink-2 hover:bg-line/40"}`}>{label}</a>
   );
@@ -96,23 +87,34 @@ function CategoryNav({ activeQ, activePlatform, activeSort, activeNew }: { activ
     { label: "最新上架", href: withQuery("new=1"), active: activeNew },
     { label: "随机开玩", href: withQuery("sort=random"), active: false },
   ];
+  const tagHref = (tag: string) => {
+    const sp = new URLSearchParams();
+    if (activePlatform) sp.set("platform", activePlatform);
+    sp.set("tag", tag);
+    return `/library?${sp.toString()}`;
+  };
   return (
     <nav aria-label="游戏分类">
       <div className="hidden md:block">
         <div className="sticky top-6 space-y-0.5">
-          {item("全部游戏", base, !activeQ && !activeSort && !activeNew)}
+          {item("全部游戏", base, !activeQ && !activeSort && !activeNew && !activeTag)}
           {quick.map(q => item(q.label, q.href, q.active))}
           <div className="my-2 border-t border-line" aria-hidden />
-          {CATEGORIES.map(c => item(c.label, `/library?q=${encodeURIComponent(c.q)}${activePlatform ? `&platform=${activePlatform}` : ""}`, activeQ === c.q))}
+          {tagCounts.map(c => (
+            <a key={c.tag} href={tagHref(c.tag)} className={`flex items-center justify-between rounded-lg px-3 py-1.5 text-sm ${activeTag === c.tag ? "bg-accent/10 font-semibold text-accent" : "text-ink-2 hover:bg-line/40"}`}>
+              <span>{TAG_LABEL[c.tag] ?? c.tag}</span>
+              <span className="text-xs text-ink-3">{c.games}</span>
+            </a>
+          ))}
         </div>
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1 md:hidden">
-        {item("全部", base, !activeQ && !activeSort && !activeNew)}
+        {item("全部", base, !activeQ && !activeSort && !activeNew && !activeTag)}
         {quick.map(q => (
           <a key={q.label} href={q.href} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${q.active ? "bg-accent text-white" : "bg-line/60 text-ink-2"}`}>{q.label}</a>
         ))}
-        {CATEGORIES.map(c => (
-          <a key={c.q} href={`/library?q=${encodeURIComponent(c.q)}${activePlatform ? `&platform=${activePlatform}` : ""}`} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${activeQ === c.q ? "bg-accent text-white" : "bg-line/60 text-ink-2"}`}>{c.label}</a>
+        {tagCounts.map(c => (
+          <a key={c.tag} href={tagHref(c.tag)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${activeTag === c.tag ? "bg-accent text-white" : "bg-line/60 text-ink-2"}`}>{TAG_LABEL[c.tag] ?? c.tag} {c.games}</a>
         ))}
       </div>
     </nav>
@@ -159,6 +161,7 @@ export default function Library() {
   const activeQ = data.query.q ?? "";
   const activeSort = data.query.sort ?? "";
   const activeNew = data.query.new === "1";
+  const activeTag = data.query.tag ?? "";
   const pages = Math.max(1, Math.ceil(data.total / data.ps));
   const page = Math.min(data.page, pages);
 
@@ -166,7 +169,7 @@ export default function Library() {
     <main className="mx-auto max-w-[1300px] px-4 py-8">
       <div className="flex gap-6">
         <aside className="hidden w-44 shrink-0 md:block" aria-label="分类侧栏">
-          <CategoryNav activeQ={activeQ} activePlatform={activePlatform} activeSort={activeSort} activeNew={activeNew} />
+          <CategoryNav activeQ={activeQ} activePlatform={activePlatform} activeSort={activeSort} activeNew={activeNew} activeTag={activeTag} tagCounts={data.tagCounts} />
         </aside>
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-black">游戏大厅</h1>
@@ -191,7 +194,7 @@ export default function Library() {
           </div>
 
           <div className="mt-3 md:hidden">
-            <CategoryNav activeQ={activeQ} activePlatform={activePlatform} activeSort={activeSort} activeNew={activeNew} />
+            <CategoryNav activeQ={activeQ} activePlatform={activePlatform} activeSort={activeSort} activeNew={activeNew} activeTag={activeTag} tagCounts={data.tagCounts} />
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">

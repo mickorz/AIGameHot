@@ -138,11 +138,13 @@ export function selectFromRows(date: string, rows: readonly CandidateRow[], rece
     if ((b.coverage ?? 0) !== (a.coverage ?? 0)) return (b.coverage ?? 0) - (a.coverage ?? 0);
     return (recentIds.has(a.game_id) ? 1 : 0) - (recentIds.has(b.game_id) ? 1 : 0);
   });
-  // 按日轮换：候选 ≥2 时，用日期（dayOfYear）在前 3 名中轮换，避免每天推荐同一款
+  // 按日轮换：避免每天推荐同一款。只在动能同档内轮换（正向动能永远优先于稳定）；
+  // 同档取排序前 3，按 dayOfYear 取模，一天换一个。
   const dayOfYear = Math.floor((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${date.slice(0, 4)}-01-01T00:00:00Z`)) / 86_400_000);
-  const poolSize = Math.min(sorted.length, 3);
-  const rotate = sorted.length >= 2 ? dayOfYear % poolSize : 0;
-  const top = sorted[rotate]!;
+  const momentumOf = (r: CandidateRow) => (r.momentum !== null && r.momentum > 50 ? 1 : 0);
+  const sameTier = sorted.filter(r => momentumOf(r) === momentumOf(sorted[0]!));
+  const pool = sameTier.slice(0, 3);
+  const top = (pool.length >= 2 ? pool[dayOfYear % pool.length] : sorted[0])!;
   const pickType = (top.all_inference && (top.research_score ?? 0) <= 60) ? "research_candidate" : "featured";
   const reasons: PickReason[] = [
     { key: "market_momentum", value: top.momentum !== null && top.momentum > 50 ? "正向市场动能" : "市场表现稳定" },

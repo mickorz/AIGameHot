@@ -2,6 +2,7 @@
 import { useLoaderData } from "react-router";
 import type { Route } from "./+types/watchlist";
 import type { WatchPageData, DirectionCard, GameCard } from "@aihot/game-watch/watch-data";
+import { beijingDate, beijingTime } from "@aihot/contracts/time";
 import { cachedPage, loadOr404 } from "@aihot/web/lib/api.server";
 
 export { pageHeaders as headers } from "@aihot/web/lib/api.server";
@@ -125,7 +126,7 @@ export default function Watchlist() {
       <h1 className="text-2xl font-black">游戏雷达</h1>
       <p className="mt-1 text-sm text-ink-3">
         发现值得研究的游戏与正在升温的玩法组合 · 关注 {data.stats.games} 款 · 趋势组合 {data.stats.trendRows} 个 ·
-        生成于 {new Date(data.generatedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })}（北京时间）
+        生成于 {beijingDate(data.generatedAt)} {beijingTime(data.generatedAt)}（北京时间）
       </p>
 
       {pick && pick.pickType !== "none" && (

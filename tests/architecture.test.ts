@@ -338,6 +338,12 @@ const CONVERTS_BEIJING_TIME: Record<string, string> = {
   "site/changelog/FeatureRelease.tsx": "a changelog entry's Beijing date and time with its zone, to the minute, in dateTime",
   "clients/watchdog/watchdog.mjs": "installed as one file away from the repository, so it cannot import time.ts",
   "clients/mp-watch/articles.ts": "installed away from the repository with only its module's contracts, so it cannot import time.ts",
+  "dev-examples/daily-pick.mjs": "dev sandbox script (runs standalone outside the workspace, no contracts import)",
+  "dev-examples/playgama-rankings-poc/generate-html.mjs": "dev sandbox PoC (renders a static HTML sample, no contracts import)",
+  "modules/game-watch/daily-pick/selector.ts": "recommendation_date is a Beijing calendar date (module-local helper, mirrors contracts/time logic)",
+  "modules/game-watch/discovery/ranking.ts": "watermark and snapshot dates are Beijing calendar dates (module-local helper, mirrors contracts/time logic)",
+  "modules/game-watch/watch-data.ts": "page payload groups picks by Beijing calendar date",
+  "modules/platform-rankings/capture.ts": "capture_date is the Beijing calendar date (module-local helper, mirrors contracts/time logic)",
 };
 
 test("Beijing time is converted only in contracts/time.ts", () => {

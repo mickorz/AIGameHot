@@ -64,7 +64,7 @@ function boardTable(key) {
 <table><thead><tr><th>#</th><th>游戏</th><th>slug</th>${heads}<th>变化</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
-const ts = new Date(latest.capturedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" });
+const ts = new Date(latest.capturedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
 const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <title>Playgama 榜单追踪 · AIGameHot</title>

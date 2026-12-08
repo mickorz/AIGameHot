@@ -1,6 +1,7 @@
 // /rankings：Playgama 等平台的榜单追踪页。行式榜单卡设计（奖牌 + 封面 + 指标 + 变化徽章），
 // 支持按排名 / 变化幅度 / 连续在榜切换排序。数据经 /api/v1/rankings（模块 API）读取。
 import { useMemo, useState } from "react";
+import { beijingDate, beijingTime } from "@aihot/contracts/time";
 import { useLoaderData } from "react-router";
 import type { Route } from "./+types/rankings";
 import type { RankingsPage, RankingEntryView } from "@aihot/platform-rankings/api-data";
@@ -14,7 +15,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  const captured = loaderData?.capturedAt ? new Date(loaderData.capturedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" }) : "";
+  const captured = loaderData?.capturedAt ? `${beijingDate(loaderData.capturedAt)} ${beijingTime(loaderData.capturedAt)}` : "";
   return [
     { title: `游戏平台榜单追踪 · AIGameHot` },
     { name: "description", content: `Playgama 等 H5 游戏平台的 Top / Trending / New 榜单每日快照与排名变化。${captured ? `最新采集：${captured}。` : ""}` },
@@ -91,7 +92,7 @@ function BoardSection({ board, history }: { board: RankingsPage["boards"][number
   return (
     <section className="mt-10">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="border-l-4 border-accent pl-2.5 text-lg font-bold">{board.title} <span className="text-sm font-normal text-ink-3">（{board.entries.length} 款 · 更新于 {new Date(board.capturedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}）</span></h2>
+        <h2 className="border-l-4 border-accent pl-2.5 text-lg font-bold">{board.title} <span className="text-sm font-normal text-ink-3">（{board.entries.length} 款 · 更新于 {beijingDate(board.capturedAt).slice(5)} {beijingTime(board.capturedAt)}）</span></h2>
         <div className="flex gap-1" role="group" aria-label="排序方式">
           {SORTS.map(s => (
             <button
@@ -149,7 +150,7 @@ export default function Rankings() {
       <h1 className="text-2xl font-black">游戏平台榜单追踪</h1>
       <p className="mt-1 text-sm text-ink-3">
         H5 游戏平台的 Top / Trending / New 榜单每日快照与排名变化 · 最新采集
-        {data.capturedAt ? new Date(data.capturedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" }) : ""}（北京时间）
+        {data.capturedAt ? `${beijingDate(data.capturedAt)} ${beijingTime(data.capturedAt)}` : ""}（北京时间）
       </p>
       {data.boards.map(board => <BoardSection key={board.key} board={board} history={data.history} />)}
       <p className="mt-8 text-xs text-ink-3">变化列相对上一快照；排序切换只调整当前视图，不改变榜单本身的平台排名。</p>

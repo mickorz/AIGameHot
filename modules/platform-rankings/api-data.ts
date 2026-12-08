@@ -115,14 +115,17 @@ export interface GamesCatalogRow {
   /** 最新一次的游玩次数（平台提供时才有）。 */
   playCount: string | null;
   lastSeen: string | null;
+  /** 统一分类标签（榜单/详情页提取归一；none 为占位）。 */
+  tags: string[];
 }
 
 /** 游戏库大全：全部已采集游戏实体的聚合视图（按平台筛选、名称搜索、分页）。 */
-export async function loadGamesCatalog(opts: { platform?: string | null; q?: string | null; page?: number; ps?: number; sort?: "recent" | "plays" | "rank" | null; newOnly?: boolean } = {}): Promise<{ total: number; page: number; ps: number; games: GamesCatalogRow[] }> {
+export async function loadGamesCatalog(opts: { platform?: string | null; q?: string | null; page?: number; ps?: number; sort?: "recent" | "plays" | "rank" | null; newOnly?: boolean; tag?: string | null } = {}): Promise<{ total: number; page: number; ps: number; games: GamesCatalogRow[] }> {
   const page = Math.max(1, opts.page ?? 1);
   const ps = Math.min(Math.max(opts.ps ?? 60, 1), 120);
   const q = opts.q?.trim() || null;
   const platform = opts.platform || null;
+  const tag = opts.tag?.trim() || null;
   const newOnly = opts.newOnly ?? false;
   // 排序模式：plays = 游玩次数降序（纯数字字符串去非数字后 CAST）；rank = 历史最佳排名；默认 recent = 最近采集 + 当前排名。
   const orderBy = opts.sort === "plays"
@@ -133,11 +136,11 @@ export async function loadGamesCatalog(opts: { platform?: string | null; q?: str
   const newFilter = newOnly ? sql`HAVING count(DISTINCT s.capture_date) <= 7` : sql``;
 
   const rows = await sql<{
-    platform: string; slug: string; name: string; cover_url: string | null; url: string | null; author: string | null;
+    platform: string; slug: string; name: string; cover_url: string | null; url: string | null; author: string | null; tags: string[] | null;
     days_on_board: number; best_rank: number | null; current_rank: number | null; play_count: string | null; last_seen: string;
   }[]>`
     SELECT g.platform, g.external_id AS slug, max(g.name) AS name,
-      max(g.cover_url) AS cover_url, max(g.url) AS url,
+      max(g.cover_url) AS cover_url, max(g.url) AS url, max(g.tags) AS tags,
       (array_agg(e.metrics->>'author' ORDER BY s.capture_date DESC, s.created_at DESC) FILTER (WHERE e.metrics->>'author' IS NOT NULL))[1] AS author,
       count(DISTINCT s.capture_date) AS days_on_board,
       min(e.rank) AS best_rank,
@@ -150,6 +153,7 @@ export async function loadGamesCatalog(opts: { platform?: string | null; q?: str
     JOIN ranking_boards b ON b.id = s.board_id
     WHERE (${platform}::text IS NULL OR g.platform = ${platform}::text)
       AND (${q}::text IS NULL OR g.name ILIKE ${"%" + (q ?? "") + "%"} OR g.external_id ILIKE ${"%" + (q ?? "") + "%"})
+      AND (${tag}::text IS NULL OR g.tags && ARRAY[${tag}]::text[])
     GROUP BY g.id, g.platform, g.external_id
     ${newFilter}
     ORDER BY ${orderBy}
@@ -161,11 +165,12 @@ export async function loadGamesCatalog(opts: { platform?: string | null; q?: str
       JOIN ranking_snapshots s ON s.id = e.snapshot_id AND s.status = 'success'
       WHERE (${platform}::text IS NULL OR g.platform = ${platform}::text)
         AND (${q}::text IS NULL OR g.name ILIKE ${"%" + (q ?? "") + "%"} OR g.external_id ILIKE ${"%" + (q ?? "") + "%"})
+        AND (${tag}::text IS NULL OR g.tags && ARRAY[${tag}]::text[])
       GROUP BY g.id ${newFilter}) AS agg`;
   const games: GamesCatalogRow[] = rows.map(r => ({
     platform: r.platform, slug: r.slug, name: r.name, cover: r.cover_url, url: r.url, author: r.author,
     currentRank: r.current_rank, bestRank: r.best_rank, daysOnBoard: Number(r.days_on_board),
-    playCount: r.play_count, lastSeen: r.last_seen,
+    playCount: r.play_count, lastSeen: r.last_seen, tags: r.tags ?? [],
   }));
   return { total: Number(countRow?.total ?? games.length), page, ps, games };
 }

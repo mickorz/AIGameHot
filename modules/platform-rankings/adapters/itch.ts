@@ -24,7 +24,8 @@ export async function captureItchBoards(): Promise<BoardCapture> {
     const cover = thumb.attr("data-lazy_src") || thumb.attr("src") || undefined;
     const name = link.text().trim().slice(0, 120) || $(el).find("img").first().attr("alt")?.slice(0, 120) || externalId;
     if (!externalId || !name) return;
-    entries.push({ externalId, name, rank: entries.length + 1, cover, metrics: { url: link.attr("href") ?? "" } });
+    const genre = $(el).find(".game_genre").text().trim();
+    entries.push({ externalId, name, rank: entries.length + 1, cover, tags: genre ? [genre] : undefined, metrics: { url: link.attr("href") ?? "" } });
   });
   return { platform: ITCH_PLATFORM, boards: { top_sellers: entries }, capturedAt, rawHtml: res.text() };
 }

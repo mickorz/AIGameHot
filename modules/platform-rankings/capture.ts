@@ -71,12 +71,14 @@ async function captureBoard(board: BoardRow, capture: BoardCapture, captureDate:
       platform: capture.platform, external_id: e.externalId, name: e.name || e.externalId,
       url: typeof e.metrics?.url === "string" ? e.metrics.url : null,
       cover_url: e.cover ?? null,
+      tags: e.tags ?? [],
     }));
     const gameRows = await sql<{ id: number; external_id: string }[]>`
       INSERT INTO platform_games ${sql(values)}
       ON CONFLICT (platform, external_id) DO UPDATE SET
         name = EXCLUDED.name, updated_at = now(),
-        cover_url = coalesce(EXCLUDED.cover_url, platform_games.cover_url)
+        cover_url = coalesce(EXCLUDED.cover_url, platform_games.cover_url),
+        tags = CASE WHEN EXCLUDED.tags = '{}' THEN platform_games.tags ELSE EXCLUDED.tags END
       RETURNING id, external_id`;
     const gameIdBySlug = new Map(gameRows.map(g => [g.external_id, g.id] as const));
 

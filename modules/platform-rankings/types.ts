@@ -15,6 +15,8 @@ export interface GameRankEntry {
   author?: string;
   /** 平台提供的原始指标（游玩数、评分等），没有就不带。 */
   metrics?: Record<string, number | string>;
+  /** 平台原始分类标签（榜单页能顺带提取时带上，如 itch 的 game_genre；详情页补全走 tags.ts）。 */
+  tags?: string[];
 }
 
 /** 一次采集某平台全部榜单的结果：一个 adapter 调用可能覆盖同页面的多个榜单。 */

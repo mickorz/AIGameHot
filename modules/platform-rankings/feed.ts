@@ -1,5 +1,6 @@
 // 榜单 RSS：/feed/rankings.xml —— 每个启用的榜单一条条目（当日 Top 10 与变化摘要）。
 import { escapeXml } from "@aihot/backend/lib/text";
+import { beijingDate, beijingTime } from "@aihot/contracts/time";
 import { config } from "@aihot/backend/config";
 import { sql } from "@aihot/backend/db";
 import { loadRankingsPage } from "./api-data.ts";
@@ -9,7 +10,8 @@ function escapeDate(iso: string): string {
 }
 
 function boardItem(board: { key: string; title: string; capturedAt: string; entries: Array<{ rank: number; name: string; slug: string; change: { type: string; amount: number; from?: number } | null }> }): string {
-  const dateLabel = new Date(board.capturedAt).toLocaleDateString("zh-CN", { timeZone: "Asia/Shanghai" });
+  const captured = new Date(board.capturedAt);
+    const dateLabel = `${beijingDate(captured).slice(5).replace("-", "/")} ${beijingTime(captured)}`;
   const changes = board.entries.filter(e => e.change && e.change.type !== "out");
   const changeSummary = changes.length
     ? `变化：${changes.slice(0, 5).map(e => {

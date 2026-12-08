@@ -3208,6 +3208,14 @@
             "description": "名称或 slug 搜索"
           },
           {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "分类标签筛选（如 Puzzle/Simulation/棋牌）；响应含 tagCounts（各标签游戏数）"
+          },
+          {
             "name": "sort",
             "in": "query",
             "schema": {

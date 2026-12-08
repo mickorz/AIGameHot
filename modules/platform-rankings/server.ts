@@ -3,6 +3,8 @@ import { z } from "zod";
 import { defineServerModule } from "@aihot/backend/modules";
 import { loadRankingsPage } from "./api-data.ts";
 import { rankingsFeedXml } from "./feed.ts";
+import { captureAllBoards } from "./capture.ts";
+import { enrichGameTags } from "./tags.ts";
 
 const rankingsAbility = {
   path: "/rankings",
@@ -68,17 +70,18 @@ export const rankingsServerModule = defineServerModule({
       return reply.header("Cache-Control", "public, max-age=60, s-maxage=300").send(data);
     });
     app.get("/api/v1/games", async (req, reply) => {
-      const q = req.query as { platform?: string; q?: string; page?: string; ps?: string; sort?: string; new?: string };
+      const q = req.query as { platform?: string; q?: string; page?: string; ps?: string; sort?: string; new?: string; tag?: string };
       const { loadGamesCatalog, loadGamePlatforms } = await import("./api-data.ts");
+        const { loadGameTagCounts } = await import("./tags.ts");
       const sort = q.sort === "plays" || q.sort === "rank" ? q.sort : null;
       const data = await loadGamesCatalog({
-        platform: q.platform ?? null, q: q.q ?? null,
+        platform: q.platform ?? null, q: q.q ?? null, tag: q.tag ?? null,
         page: Number.parseInt(q.page ?? "1", 10) || 1,
         ps: Number.parseInt(q.ps ?? "60", 10) || 60,
         sort, newOnly: q.new === "1" || q.new === "true",
       });
-      const platforms = await loadGamePlatforms();
-      return reply.header("Cache-Control", "public, max-age=60, s-maxage=300").send({ ...data, platforms });
+      const [platforms, tagCounts] = await Promise.all([loadGamePlatforms(), loadGameTagCounts()]);
+      return reply.header("Cache-Control", "public, max-age=60, s-maxage=300").send({ ...data, platforms, tagCounts });
     });
     // 榜单 RSS：每榜每日一条（Top 10 与变化摘要）。
     app.get("/feed/rankings.xml", async (_req, reply) => {
@@ -88,5 +91,21 @@ export const rankingsServerModule = defineServerModule({
     });
   },
   agent: { abilities: [rankingsAbility] },
+  schedules: [
+    {
+      // 榜单采集：每日 07:00，全部启用中的榜单。
+      name: "rankings.capture",
+      cron: "0 7 * * *",
+      missed: "once",
+      run: captureAllBoards,
+    },
+    {
+      // 分类标签补全：每日 07:45（榜单采集完），给无标签游戏抓详情页。
+      name: "rankings.tags-enrich",
+      cron: "45 7 * * *",
+      missed: "once",
+      run: enrichGameTags,
+    },
+  ],
 });
 
