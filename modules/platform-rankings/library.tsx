@@ -1,0 +1,128 @@
+// /library：游戏大厅——sgames 门户风格的游戏封面墙（大卡片、NEW 徽章、热度与搜索），
+// 面向玩家的浏览入口；/games 保留研究视角（排名、在榜天数）。
+import { useLoaderData } from "react-router";
+import type { Route } from "./+types/library";
+import type { GamesCatalogRow } from "@aihot/platform-rankings/api-data";
+import { cachedPage, loadOr404 } from "@aihot/web/lib/api.server";
+
+export { pageHeaders as headers } from "@aihot/web/lib/api.server";
+
+type Loader = {
+  total: number;
+  page: number;
+  ps: number;
+  platforms: Array<{ platform: string; games: number }>;
+  games: GamesCatalogRow[];
+  query: { platform?: string; q?: string };
+};
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const url = new URL(request.url);
+  const query = { platform: url.searchParams.get("platform") ?? undefined, q: url.searchParams.get("q") ?? undefined };
+  const data = await loadOr404<Loader>(`/api/v1/games?${url.searchParams.toString()}`, { signal: request.signal });
+  return cachedPage(60, { data: { ...data, query } });
+}
+
+export function meta() {
+  return [
+    { title: `游戏大厅 · AIGameHot` },
+    { name: "description", content: "H5 小游戏大厅：各平台热门游戏一网打尽，按平台浏览或搜索直达。" },
+  ];
+}
+
+const PLATFORM_LABEL: Record<string, string> = {
+  playgama: "Playgama", itch: "itch.io", poki: "Poki", crazygames: "CrazyGames", bilibili_btoy: "B站 BToy", studioziver: "Studio Ziver",
+};
+
+function chipHref(query: { platform?: string; q?: string }, page?: number): string {
+  const sp = new URLSearchParams();
+  if (query.q) sp.set("q", query.q);
+  if (query.platform) sp.set("platform", query.platform);
+  if (page && page > 1) sp.set("page", String(page));
+  const qs = sp.toString();
+  return qs ? `/library?${qs}` : "/library";
+}
+
+const chip = (active: boolean) => `rounded-full px-3.5 py-1.5 text-xs font-semibold ${active ? "bg-accent text-white" : "bg-line/60 text-ink-2 hover:bg-line"}`;
+
+/** sgames 风格大卡片：4:3 封面、NEW 徽章（在榜 ≤7 天）、游玩次数、底部名称条。 */
+function LobbyCard({ game }: { game: GamesCatalogRow }) {
+  const letter = game.name.slice(0, 1).toUpperCase();
+  const hue = [...game.name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360;
+  const isNew = game.daysOnBoard <= 7;
+  return (
+    <a
+      href={game.url ?? undefined}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group relative block overflow-hidden rounded-xl border border-line bg-white transition-transform hover:-translate-y-0.5 hover:shadow-lg"
+      title={game.url ? `打开 ${game.name}` : undefined}
+    >
+      {game.cover ? (
+        <img src={game.cover} alt={game.name} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover" />
+      ) : (
+        <span className="flex aspect-[4/3] w-full items-center justify-center text-5xl font-black text-white" style={{ background: `hsl(${hue} 55% 45%)` }} aria-hidden>
+          {letter}
+        </span>
+      )}
+      {isNew && (
+        <span className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold tracking-wide text-white">NEW</span>
+      )}
+      {game.playCount && (
+        <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">{game.playCount} 次游玩</span>
+      )}
+      <span className="pointer-events-none absolute inset-x-0 bottom-[38px] flex items-center justify-center bg-gradient-to-t from-black/70 to-transparent py-6 opacity-0 transition-opacity group-hover:opacity-100">
+        <span className="rounded-full bg-accent px-4 py-1.5 text-xs font-bold text-white">立即游玩 ↗</span>
+      </span>
+      <span className="block truncate px-3 py-2.5 text-sm font-semibold group-hover:text-accent">{game.name}</span>
+    </a>
+  );
+}
+
+export default function Library() {
+  const { data } = useLoaderData<typeof loader>();
+  const activePlatform = data.query.platform ?? "";
+  const activeQ = data.query.q ?? "";
+  const pages = Math.max(1, Math.ceil(data.total / data.ps));
+  const page = Math.min(data.page, pages);
+
+  return (
+    <main className="mx-auto max-w-[1200px] px-4 py-8">
+      <h1 className="text-2xl font-black">游戏大厅</h1>
+      <p className="mt-1 text-sm text-ink-3">{data.total} 款 H5 小游戏，来自 7 个平台的热门榜单——点卡片直接开玩。</p>
+
+      <form action="/library" method="get" className="mt-5 flex gap-2" role="search">
+        {activePlatform && <input type="hidden" name="platform" value={activePlatform} />}
+        <input
+          type="search" name="q" defaultValue={activeQ} placeholder="搜索游戏名称…"
+          className="h-10 flex-1 rounded-lg border border-line bg-white px-4 text-sm outline-none focus:border-accent"
+        />
+        <button type="submit" className="h-10 rounded-lg bg-accent px-5 text-sm font-bold text-white hover:opacity-90">搜索</button>
+      </form>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <a href={chipHref(activeQ ? { q: activeQ } : {})} className={chip(!activePlatform)}>全部</a>
+        {data.platforms.map(p => (
+          <a key={p.platform} href={chipHref({ ...data.query, platform: p.platform })} className={chip(activePlatform === p.platform)}>
+            {PLATFORM_LABEL[p.platform] ?? p.platform}（{p.games}）
+          </a>
+        ))}
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        {data.games.map(g => <LobbyCard key={g.platform + ":" + g.slug} game={g} />)}
+      </div>
+      {data.games.length === 0 && (
+        <p className="mt-10 text-center text-sm text-ink-3">没有找到匹配的游戏，换个关键词试试。</p>
+      )}
+
+      {pages > 1 && (
+        <nav className="mt-8 flex items-center justify-center gap-2" aria-label="分页">
+          {page > 1 && <a href={chipHref(data.query, page - 1)} className="rounded-lg border border-line px-3 py-1.5 text-sm hover:bg-line/40">上一页</a>}
+          <span className="px-2 text-sm text-ink-3">第 {page} / {pages} 页</span>
+          {page < pages && <a href={chipHref(data.query, page + 1)} className="rounded-lg border border-line px-3 py-1.5 text-sm hover:bg-line/40">下一页</a>}
+        </nav>
+      )}
+    </main>
+  );
+}

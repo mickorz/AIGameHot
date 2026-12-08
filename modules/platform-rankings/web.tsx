@@ -36,6 +36,12 @@ export const rankingsWebModule = defineWebModule({
     section: { zh: "榜单", en: "Rankings" },
     items: [
       {
+        to: "/library",
+        label: { zh: "游戏大厅", en: "Game lobby" },
+        icon: p => <IconChart {...p} />,
+        covers: ["/library"],
+      },
+      {
         to: "/rankings",
         label: { zh: "游戏榜单", en: "Game rankings" },
         icon: p => <IconChart {...p} />,
