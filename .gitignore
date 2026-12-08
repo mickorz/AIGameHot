@@ -32,3 +32,6 @@ dev-examples/*-shots/
 
 # 本地参考：sgames 站点镜像（Windows junction，不入库）
 thirdparties/sgames/
+dev-examples/playgama-rankings-poc/out/
+dev-examples/playgama-rankings-poc/samples/
+dev-examples/playgama-rankings-poc/rankings.html
