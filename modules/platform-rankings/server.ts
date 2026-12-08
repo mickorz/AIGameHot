@@ -57,7 +57,7 @@ export const rankingsServerModule = defineServerModule({
   llms: () => ({
     api: [
       "GET /api/v1/rankings —— 五平台榜单每日快照（Playgama Trending/Top Growth/New、itch.io Top Sellers、Poki Popular、CrazyGames HOT），含排名、slug、名称、每日变化与连续在榜天数",
-      "GET /api/v1/games —— 全部已采集游戏目录（270 款），可按平台筛选、按名称搜索，含当前/最佳排名、在榜天数、游玩次数、封面",
+      "GET /api/v1/games —— 全部已采集游戏目录，可按平台筛选、按名称搜索，支持排序（sort=plays 游玩次数 / rank 最佳排名 / 默认最新）与新品过滤（new=1 在榜不超 7 天），含当前/最佳排名、在榜天数、游玩次数、封面",
       "GET /feed/rankings.xml —— 榜单 RSS（每榜每日一条，Top 10 与变化摘要）",
     ],
   }),
@@ -68,12 +68,14 @@ export const rankingsServerModule = defineServerModule({
       return reply.header("Cache-Control", "public, max-age=60, s-maxage=300").send(data);
     });
     app.get("/api/v1/games", async (req, reply) => {
-      const q = req.query as { platform?: string; q?: string; page?: string; ps?: string };
+      const q = req.query as { platform?: string; q?: string; page?: string; ps?: string; sort?: string; new?: string };
       const { loadGamesCatalog, loadGamePlatforms } = await import("./api-data.ts");
+      const sort = q.sort === "plays" || q.sort === "rank" ? q.sort : null;
       const data = await loadGamesCatalog({
         platform: q.platform ?? null, q: q.q ?? null,
         page: Number.parseInt(q.page ?? "1", 10) || 1,
         ps: Number.parseInt(q.ps ?? "60", 10) || 60,
+        sort, newOnly: q.new === "1" || q.new === "true",
       });
       const platforms = await loadGamePlatforms();
       return reply.header("Cache-Control", "public, max-age=60, s-maxage=300").send({ ...data, platforms });

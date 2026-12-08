@@ -118,11 +118,19 @@ export interface GamesCatalogRow {
 }
 
 /** 游戏库大全：全部已采集游戏实体的聚合视图（按平台筛选、名称搜索、分页）。 */
-export async function loadGamesCatalog(opts: { platform?: string | null; q?: string | null; page?: number; ps?: number } = {}): Promise<{ total: number; page: number; ps: number; games: GamesCatalogRow[] }> {
+export async function loadGamesCatalog(opts: { platform?: string | null; q?: string | null; page?: number; ps?: number; sort?: "recent" | "plays" | "rank" | null; newOnly?: boolean } = {}): Promise<{ total: number; page: number; ps: number; games: GamesCatalogRow[] }> {
   const page = Math.max(1, opts.page ?? 1);
   const ps = Math.min(Math.max(opts.ps ?? 60, 1), 120);
   const q = opts.q?.trim() || null;
   const platform = opts.platform || null;
+  const newOnly = opts.newOnly ?? false;
+  // 排序模式：plays = 游玩次数降序（纯数字字符串去非数字后 CAST）；rank = 历史最佳排名；默认 recent = 最近采集 + 当前排名。
+  const orderBy = opts.sort === "plays"
+    ? sql`NULLIF(regexp_replace(max(e.metrics->>'playCount'), '[^0-9]', '', 'g'), '')::bigint DESC NULLS LAST`
+    : opts.sort === "rank"
+      ? sql`min(e.rank) ASC NULLS LAST`
+      : sql`max(s.capture_date) DESC, current_rank ASC NULLS LAST`;
+  const newFilter = newOnly ? sql`HAVING count(DISTINCT s.capture_date) <= 7` : sql``;
 
   const rows = await sql<{
     platform: string; slug: string; name: string; cover_url: string | null; url: string | null; author: string | null;
@@ -143,7 +151,8 @@ export async function loadGamesCatalog(opts: { platform?: string | null; q?: str
     WHERE (${platform}::text IS NULL OR g.platform = ${platform}::text)
       AND (${q}::text IS NULL OR g.name ILIKE ${"%" + (q ?? "") + "%"} OR g.external_id ILIKE ${"%" + (q ?? "") + "%"})
     GROUP BY g.id, g.platform, g.external_id
-    ORDER BY max(s.capture_date) DESC, current_rank ASC NULLS LAST
+    ${newFilter}
+    ORDER BY ${orderBy}
     LIMIT ${ps} OFFSET ${(page - 1) * ps}`;
   const [countRow] = await sql<{ total: number }[]>`
     SELECT count(*) AS total FROM (
@@ -152,13 +161,24 @@ export async function loadGamesCatalog(opts: { platform?: string | null; q?: str
       JOIN ranking_snapshots s ON s.id = e.snapshot_id AND s.status = 'success'
       WHERE (${platform}::text IS NULL OR g.platform = ${platform}::text)
         AND (${q}::text IS NULL OR g.name ILIKE ${"%" + (q ?? "") + "%"} OR g.external_id ILIKE ${"%" + (q ?? "") + "%"})
-      GROUP BY g.id) AS agg`;
+      GROUP BY g.id ${newFilter}) AS agg`;
   const games: GamesCatalogRow[] = rows.map(r => ({
     platform: r.platform, slug: r.slug, name: r.name, cover: r.cover_url, url: r.url, author: r.author,
     currentRank: r.current_rank, bestRank: r.best_rank, daysOnBoard: Number(r.days_on_board),
     playCount: r.play_count, lastSeen: r.last_seen,
   }));
   return { total: Number(countRow?.total ?? games.length), page, ps, games };
+}
+
+/** 随机挑一款有可玩链接的游戏（游戏大厅「随机开玩」）。 */
+export async function loadRandomGame(): Promise<{ name: string; url: string } | null> {
+  const [row] = await sql<{ name: string; url: string }[]>`
+    SELECT max(g.name) AS name, max(g.url) AS url
+    FROM platform_games g
+    WHERE g.url IS NOT NULL
+    GROUP BY g.id
+    ORDER BY random() LIMIT 1`;
+  return row ? { name: row.name, url: row.url } : null;
 }
 
 /** 游戏库的平台清单与各自游戏数（筛选器用）。 */

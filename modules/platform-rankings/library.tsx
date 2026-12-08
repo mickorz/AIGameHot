@@ -1,5 +1,6 @@
 // /library：游戏大厅——sgames 门户风格的游戏封面墙（大卡片、NEW 徽章、热度与搜索），
 // 面向玩家的浏览入口；/games 保留研究视角（排名、在榜天数）。
+import { redirect } from "react-router";
 import { useLoaderData } from "react-router";
 import type { Route } from "./+types/library";
 import type { GamesCatalogRow } from "@aihot/platform-rankings/api-data";
@@ -13,13 +14,26 @@ type Loader = {
   ps: number;
   platforms: Array<{ platform: string; games: number }>;
   games: GamesCatalogRow[];
-  query: { platform?: string; q?: string };
+  query: { platform?: string; q?: string; sort?: string; new?: string };
 };
 
 export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
-  const query = { platform: url.searchParams.get("platform") ?? undefined, q: url.searchParams.get("q") ?? undefined };
-  const data = await loadOr404<Loader>(`/api/v1/games?${url.searchParams.toString()}`, { signal: request.signal });
+  const query = {
+    platform: url.searchParams.get("platform") ?? undefined,
+    q: url.searchParams.get("q") ?? undefined,
+    sort: url.searchParams.get("sort") ?? undefined,
+    new: url.searchParams.get("new") ?? undefined,
+  };
+  // 随机开玩：取一款有链接的游戏 302 过去，不留中间页。
+  if (query.sort === "random") {
+    const { loadRandomGame } = await import("@aihot/platform-rankings/api-data");
+    const game = await loadRandomGame();
+    if (!game) throw new Response("还没有可跳转的游戏", { status: 503 });
+    throw redirect(game.url, { status: 302 });
+  }
+  const sp = new URLSearchParams(url.searchParams);
+  const data = await loadOr404<Loader>(`/api/v1/games?${sp.toString()}`, { signal: request.signal });
   return cachedPage(60, { data: { ...data, query } });
 }
 
@@ -34,10 +48,12 @@ const PLATFORM_LABEL: Record<string, string> = {
   playgama: "Playgama", itch: "itch.io", poki: "Poki", crazygames: "CrazyGames", bilibili_btoy: "B站 BToy", studioziver: "Studio Ziver",
 };
 
-function chipHref(query: { platform?: string; q?: string }, page?: number): string {
+function chipHref(query: { platform?: string; q?: string; sort?: string; new?: string }, page?: number): string {
   const sp = new URLSearchParams();
   if (query.q) sp.set("q", query.q);
   if (query.platform) sp.set("platform", query.platform);
+  if (query.sort) sp.set("sort", query.sort);
+  if (query.new) sp.set("new", query.new);
   if (page && page > 1) sp.set("page", String(page));
   const qs = sp.toString();
   return qs ? `/library?${qs}` : "/library";
@@ -68,21 +84,33 @@ const CATEGORIES: Array<{ label: string; q: string }> = [
 ];
 
 /** sgames 风格左侧分类栏（桌面 sticky；手机折叠为横向滚动行）。 */
-function CategoryNav({ activeQ, activePlatform }: { activeQ: string; activePlatform: string }) {
+function CategoryNav({ activeQ, activePlatform, activeSort, activeNew }: { activeQ: string; activePlatform: string; activeSort?: string; activeNew?: boolean }) {
   const item = (label: string, href: string, active: boolean) => (
     <a href={href} className={`block rounded-lg px-3 py-1.5 text-sm ${active ? "bg-accent/10 font-semibold text-accent" : "text-ink-2 hover:bg-line/40"}`}>{label}</a>
   );
   const base = activePlatform ? `/library?platform=${activePlatform}` : "/library";
+  const withQuery = (extra: string) => `/library?${[activePlatform ? `platform=${activePlatform}` : null, extra].filter(Boolean).join("&")}`;
+  const quick = [
+    { label: "热门游玩", href: withQuery("sort=plays"), active: activeSort === "plays" },
+    { label: "最佳排名", href: withQuery("sort=rank"), active: activeSort === "rank" },
+    { label: "最新上架", href: withQuery("new=1"), active: activeNew },
+    { label: "随机开玩", href: withQuery("sort=random"), active: false },
+  ];
   return (
     <nav aria-label="游戏分类">
       <div className="hidden md:block">
         <div className="sticky top-6 space-y-0.5">
-          {item("全部游戏", base, !activeQ)}
+          {item("全部游戏", base, !activeQ && !activeSort && !activeNew)}
+          {quick.map(q => item(q.label, q.href, q.active))}
+          <div className="my-2 border-t border-line" aria-hidden />
           {CATEGORIES.map(c => item(c.label, `/library?q=${encodeURIComponent(c.q)}${activePlatform ? `&platform=${activePlatform}` : ""}`, activeQ === c.q))}
         </div>
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1 md:hidden">
-        {item("全部", base, !activeQ)}
+        {item("全部", base, !activeQ && !activeSort && !activeNew)}
+        {quick.map(q => (
+          <a key={q.label} href={q.href} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${q.active ? "bg-accent text-white" : "bg-line/60 text-ink-2"}`}>{q.label}</a>
+        ))}
         {CATEGORIES.map(c => (
           <a key={c.q} href={`/library?q=${encodeURIComponent(c.q)}${activePlatform ? `&platform=${activePlatform}` : ""}`} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${activeQ === c.q ? "bg-accent text-white" : "bg-line/60 text-ink-2"}`}>{c.label}</a>
         ))}
@@ -129,6 +157,8 @@ export default function Library() {
   const { data } = useLoaderData<typeof loader>();
   const activePlatform = data.query.platform ?? "";
   const activeQ = data.query.q ?? "";
+  const activeSort = data.query.sort ?? "";
+  const activeNew = data.query.new === "1";
   const pages = Math.max(1, Math.ceil(data.total / data.ps));
   const page = Math.min(data.page, pages);
 
@@ -136,7 +166,7 @@ export default function Library() {
     <main className="mx-auto max-w-[1300px] px-4 py-8">
       <div className="flex gap-6">
         <aside className="hidden w-44 shrink-0 md:block" aria-label="分类侧栏">
-          <CategoryNav activeQ={activeQ} activePlatform={activePlatform} />
+          <CategoryNav activeQ={activeQ} activePlatform={activePlatform} activeSort={activeSort} activeNew={activeNew} />
         </aside>
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-black">游戏大厅</h1>
@@ -161,7 +191,7 @@ export default function Library() {
           </div>
 
           <div className="mt-3 md:hidden">
-            <CategoryNav activeQ={activeQ} activePlatform={activePlatform} />
+            <CategoryNav activeQ={activeQ} activePlatform={activePlatform} activeSort={activeSort} activeNew={activeNew} />
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
