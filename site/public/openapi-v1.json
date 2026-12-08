@@ -3208,6 +3208,24 @@
             "description": "名称或 slug 搜索"
           },
           {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["plays", "rank"]
+            },
+            "description": "排序：plays=游玩次数降序，rank=历史最佳排名；默认最新采集 + 当前排名"
+          },
+          {
+            "name": "new",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["1"]
+            },
+            "description": "设为 1 时只返回在榜不超 7 天的游戏（与 NEW 徽章同口径）"
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {
