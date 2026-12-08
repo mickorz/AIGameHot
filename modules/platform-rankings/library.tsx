@@ -45,6 +45,52 @@ function chipHref(query: { platform?: string; q?: string }, page?: number): stri
 
 const chip = (active: boolean) => `rounded-full px-3.5 py-1.5 text-xs font-semibold ${active ? "bg-accent text-white" : "bg-line/60 text-ink-2 hover:bg-line"}`;
 
+/** 侧栏分类（复刻 sgames 左栏）：点击按名称关键词搜索；覆盖随采集增长，后续接入真实 tags 数据。 */
+const CATEGORIES: Array<{ label: string; q: string }> = [
+  { label: "射击", q: "shooter" },
+  { label: "益智", q: "puzzle" },
+  { label: "消除", q: "merge" },
+  { label: "三消", q: "match" },
+  { label: "模拟经营", q: "simulator" },
+  { label: "放置挂机", q: "idle" },
+  { label: "点击", q: "clicker" },
+  { label: "竞速", q: "racing" },
+  { label: ".io 对战", q: ".io" },
+  { label: "塔防", q: "tower" },
+  { label: "生存", q: "survival" },
+  { label: "恐怖", q: "horror" },
+  { label: "双人", q: "2 player" },
+  { label: "足球", q: "football" },
+  { label: "篮球", q: "basketball" },
+  { label: "烹饪", q: "cook" },
+  { label: "换装打扮", q: "dress" },
+  { label: "绘画", q: "draw" },
+];
+
+/** sgames 风格左侧分类栏（桌面 sticky；手机折叠为横向滚动行）。 */
+function CategoryNav({ activeQ, activePlatform }: { activeQ: string; activePlatform: string }) {
+  const item = (label: string, href: string, active: boolean) => (
+    <a href={href} className={`block rounded-lg px-3 py-1.5 text-sm ${active ? "bg-accent/10 font-semibold text-accent" : "text-ink-2 hover:bg-line/40"}`}>{label}</a>
+  );
+  const base = activePlatform ? `/library?platform=${activePlatform}` : "/library";
+  return (
+    <nav aria-label="游戏分类">
+      <div className="hidden md:block">
+        <div className="sticky top-6 space-y-0.5">
+          {item("全部游戏", base, !activeQ)}
+          {CATEGORIES.map(c => item(c.label, `/library?q=${encodeURIComponent(c.q)}${activePlatform ? `&platform=${activePlatform}` : ""}`, activeQ === c.q))}
+        </div>
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-1 md:hidden">
+        {item("全部", base, !activeQ)}
+        {CATEGORIES.map(c => (
+          <a key={c.q} href={`/library?q=${encodeURIComponent(c.q)}${activePlatform ? `&platform=${activePlatform}` : ""}`} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${activeQ === c.q ? "bg-accent text-white" : "bg-line/60 text-ink-2"}`}>{c.label}</a>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 /** sgames 风格大卡片：4:3 封面、NEW 徽章（在榜 ≤7 天）、游玩次数、底部名称条。 */
 function LobbyCard({ game }: { game: GamesCatalogRow }) {
   const letter = game.name.slice(0, 1).toUpperCase();
@@ -87,42 +133,53 @@ export default function Library() {
   const page = Math.min(data.page, pages);
 
   return (
-    <main className="mx-auto max-w-[1200px] px-4 py-8">
-      <h1 className="text-2xl font-black">游戏大厅</h1>
-      <p className="mt-1 text-sm text-ink-3">{data.total} 款 H5 小游戏，来自 7 个平台的热门榜单——点卡片直接开玩。</p>
+    <main className="mx-auto max-w-[1300px] px-4 py-8">
+      <div className="flex gap-6">
+        <aside className="hidden w-44 shrink-0 md:block" aria-label="分类侧栏">
+          <CategoryNav activeQ={activeQ} activePlatform={activePlatform} />
+        </aside>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-black">游戏大厅</h1>
+          <p className="mt-1 text-sm text-ink-3">{data.total} 款 H5 小游戏，来自 7 个平台的热门榜单——点卡片直接开玩。</p>
 
-      <form action="/library" method="get" className="mt-5 flex gap-2" role="search">
-        {activePlatform && <input type="hidden" name="platform" value={activePlatform} />}
-        <input
-          type="search" name="q" defaultValue={activeQ} placeholder="搜索游戏名称…"
-          className="h-10 flex-1 rounded-lg border border-line bg-white px-4 text-sm outline-none focus:border-accent"
-        />
-        <button type="submit" className="h-10 rounded-lg bg-accent px-5 text-sm font-bold text-white hover:opacity-90">搜索</button>
-      </form>
+          <form action="/library" method="get" className="mt-5 flex gap-2" role="search">
+            {activePlatform && <input type="hidden" name="platform" value={activePlatform} />}
+            <input
+              type="search" name="q" defaultValue={activeQ} placeholder="搜索游戏名称…"
+              className="h-10 flex-1 rounded-lg border border-line bg-white px-4 text-sm outline-none focus:border-accent"
+            />
+            <button type="submit" className="h-10 rounded-lg bg-accent px-5 text-sm font-bold text-white hover:opacity-90">搜索</button>
+          </form>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <a href={chipHref(activeQ ? { q: activeQ } : {})} className={chip(!activePlatform)}>全部</a>
-        {data.platforms.map(p => (
-          <a key={p.platform} href={chipHref({ ...data.query, platform: p.platform })} className={chip(activePlatform === p.platform)}>
-            {PLATFORM_LABEL[p.platform] ?? p.platform}（{p.games}）
-          </a>
-        ))}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href={chipHref(activeQ ? { q: activeQ } : {})} className={chip(!activePlatform)}>全部</a>
+            {data.platforms.map(p => (
+              <a key={p.platform} href={chipHref({ ...data.query, platform: p.platform })} className={chip(activePlatform === p.platform)}>
+                {PLATFORM_LABEL[p.platform] ?? p.platform}（{p.games}）
+              </a>
+            ))}
+          </div>
+
+          <div className="mt-3 md:hidden">
+            <CategoryNav activeQ={activeQ} activePlatform={activePlatform} />
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {data.games.map(g => <LobbyCard key={g.platform + ":" + g.slug} game={g} />)}
+          </div>
+          {data.games.length === 0 && (
+            <p className="mt-10 text-center text-sm text-ink-3">没有找到匹配的游戏，换个关键词试试。</p>
+          )}
+
+          {pages > 1 && (
+            <nav className="mt-8 flex items-center justify-center gap-2" aria-label="分页">
+              {page > 1 && <a href={chipHref(data.query, page - 1)} className="rounded-lg border border-line px-3 py-1.5 text-sm hover:bg-line/40">上一页</a>}
+              <span className="px-2 text-sm text-ink-3">第 {page} / {pages} 页</span>
+              {page < pages && <a href={chipHref(data.query, page + 1)} className="rounded-lg border border-line px-3 py-1.5 text-sm hover:bg-line/40">下一页</a>}
+            </nav>
+          )}
+        </div>
       </div>
-
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {data.games.map(g => <LobbyCard key={g.platform + ":" + g.slug} game={g} />)}
-      </div>
-      {data.games.length === 0 && (
-        <p className="mt-10 text-center text-sm text-ink-3">没有找到匹配的游戏，换个关键词试试。</p>
-      )}
-
-      {pages > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-2" aria-label="分页">
-          {page > 1 && <a href={chipHref(data.query, page - 1)} className="rounded-lg border border-line px-3 py-1.5 text-sm hover:bg-line/40">上一页</a>}
-          <span className="px-2 text-sm text-ink-3">第 {page} / {pages} 页</span>
-          {page < pages && <a href={chipHref(data.query, page + 1)} className="rounded-lg border border-line px-3 py-1.5 text-sm hover:bg-line/40">下一页</a>}
-        </nav>
-      )}
     </main>
   );
 }
