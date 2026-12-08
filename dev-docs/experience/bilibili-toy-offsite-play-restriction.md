@@ -77,4 +77,5 @@ B 站 Toy 小游戏是封闭生态内容，游戏本体（bilibilitoy.com）的�
 
 - 维持原决策：链接指向游戏页 + 板块提示（有 B 站风控 cookie 的老访客直链可玩，占比大）。
 - 新访客（无 cookie）直链打不开属于平台限制，提示文案已覆盖（"可从 B 站 Toy 广场站内进入"）。
-- 若后续收到"打不开"反馈增多，备选方案：BToy 卡片 URL 改指向广场 `bilibili.com/btoy/square`（一行改动）。
+- 若后续收到"打不开"反馈增多，备选方案：BToy 卡片 URL 改指向广场（一行改动）。
+- **地址迁移（2026-12-08 发现）**：Toy 广场正式入口已迁至 `bilibili.com/h5/btoy/square`（H5/客户端容器形态，viewport 移动端 + JSB 桥）；旧地址 `btoy/square` 仍 200 但属过渡。游戏直链 `/toy/<slug>/index.html` 仍可用。adapter referer 与站内提示已同步更新。

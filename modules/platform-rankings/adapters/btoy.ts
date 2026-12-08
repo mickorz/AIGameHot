@@ -7,7 +7,7 @@ import type { BoardCapture, GameRankEntry } from "../types.ts";
 export const BTOY_PLATFORM = "bilibili_btoy";
 const API = "https://api.bilibili.com/x/toy/plaza";
 const HEADERS = {
-  referer: "https://www.bilibili.com/btoy/square/",
+  referer: "https://www.bilibili.com/h5/btoy/square/",
   "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/158.0.0.0 Safari/537.36",
 };
 
