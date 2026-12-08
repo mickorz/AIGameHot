@@ -9,6 +9,7 @@ import { computeAllScores } from "./scoring/score.ts";
 import { analyzeDueGames } from "./analysis/profile.ts";
 import { computeTrends } from "./trends/aggregate.ts";
 import { applyLifecycle } from "./lifecycle/transition.ts";
+import { runDailyPick } from "./daily-pick/selector.ts";
 import { gameWatchAbilities } from "./abilities.ts";
 import { registerWatchApi } from "./api.ts";
 import { loadWatchPage } from "./watch-data.ts";
@@ -133,6 +134,13 @@ export const gameWatchServerModule = defineServerModule({
       cron: "0 10 * * *",
       missed: "once",
       run: applyLifecycle,
+    },
+    {
+      // 每日游戏推荐（Batch 4.2）：每日 10:15（生命周期后），选当日最佳并落库。
+      name: "game-watch.daily-pick",
+      cron: "15 10 * * *",
+      missed: "once",
+      run: () => runDailyPick(),
     },
   ],
 });
