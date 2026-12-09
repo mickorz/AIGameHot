@@ -85,7 +85,7 @@ function CategoryNav({ activeQ, activePlatform, activeSort, activeNew, activeTag
     { label: "热门游玩", href: withQuery("sort=plays"), active: activeSort === "plays" },
     { label: "最佳排名", href: withQuery("sort=rank"), active: activeSort === "rank" },
     { label: "最新上架", href: withQuery("new=1"), active: activeNew },
-    { label: "随机开玩", href: withQuery("sort=random"), active: false },
+    { label: "随机开玩", href: withQuery("sort=random"), active: false, blank: true },
   ];
   const tagHref = (tag: string) => {
     const sp = new URLSearchParams();
@@ -98,7 +98,9 @@ function CategoryNav({ activeQ, activePlatform, activeSort, activeNew, activeTag
       <div className="hidden md:block">
         <div className="sticky top-6 space-y-0.5">
           {item("全部游戏", base, !activeQ && !activeSort && !activeNew && !activeTag)}
-          {quick.map(q => item(q.label, q.href, q.active))}
+          {quick.map(q => q.blank
+            ? <a key={q.label} href={q.href} target="_blank" rel="noopener noreferrer" className="block rounded-lg px-3 py-1.5 text-sm text-ink-2 hover:bg-line/40">{q.label}</a>
+            : item(q.label, q.href, q.active))}
           <div className="my-2 border-t border-line" aria-hidden />
           {tagCounts.map(c => (
             <a key={c.tag} href={tagHref(c.tag)} className={`flex items-center justify-between rounded-lg px-3 py-1.5 text-sm ${activeTag === c.tag ? "bg-accent/10 font-semibold text-accent" : "text-ink-2 hover:bg-line/40"}`}>
@@ -111,7 +113,7 @@ function CategoryNav({ activeQ, activePlatform, activeSort, activeNew, activeTag
       <div className="flex gap-2 overflow-x-auto pb-1 md:hidden">
         {item("全部", base, !activeQ && !activeSort && !activeNew && !activeTag)}
         {quick.map(q => (
-          <a key={q.label} href={q.href} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${q.active ? "bg-accent text-white" : "bg-line/60 text-ink-2"}`}>{q.label}</a>
+          <a key={q.label} href={q.href} target={q.blank ? "_blank" : undefined} rel={q.blank ? "noopener noreferrer" : undefined} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${q.active ? "bg-accent text-white" : "bg-line/60 text-ink-2"}`}>{q.label}</a>
         ))}
         {tagCounts.map(c => (
           <a key={c.tag} href={tagHref(c.tag)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${activeTag === c.tag ? "bg-accent text-white" : "bg-line/60 text-ink-2"}`}>{TAG_LABEL[c.tag] ?? c.tag} {c.games}</a>
