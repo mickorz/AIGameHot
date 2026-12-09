@@ -1,6 +1,7 @@
 // /library：游戏大厅——sgames 门户风格的游戏封面墙（大卡片、NEW 徽章、热度与搜索），
 // 面向玩家的浏览入口；/games 保留研究视角（排名、在榜天数）。
 import { redirect } from "react-router";
+import { useRef } from "react";
 import { useLoaderData } from "react-router";
 import type { Route } from "./+types/library";
 import type { GamesCatalogRow } from "@aihot/platform-rankings/api-data";
@@ -16,6 +17,12 @@ type Loader = {
   tagCounts: Array<{ tag: string; games: number }>;
   games: GamesCatalogRow[];
   query: { platform?: string; q?: string; sort?: string; new?: string; tag?: string };
+  /** 门户首页模式（无任何筛选参数时）：sgames 风格的多分区横滑布局。 */
+  home?: {
+    hot: GamesCatalogRow[];
+    fresh: GamesCatalogRow[];
+    sections: Array<{ tag: string; games: GamesCatalogRow[] }>;
+  };
 };
 
 /** 分类标签的中文显示名（词表内的英文标准写法 → 中文；已是中文的标签原样展示）。 */
@@ -46,6 +53,27 @@ export async function loader({ request }: Route.LoaderArgs) {
   }
   const sp = new URLSearchParams(url.searchParams);
   const data = await loadOr404<Loader>(`/api/v1/games?${sp.toString()}`, { signal: request.signal });
+  // 门户首页模式：无任何筛选时，像 sgames 首页那样按分区展示（热门 / 新品 / 各分类横滑行）。
+  const isHome = !query.platform && !query.q && !query.sort && !query.new && !query.tag;
+  if (isHome) {
+    const { tagCounts: counts } = data as Loader;
+    const topTags = counts.filter(c => c.games >= 4).slice(0, 8);
+    const [hot, fresh, ...sections] = await Promise.all([
+      loadOr404<Loader>("/api/v1/games?sort=plays&ps=12", { signal: request.signal }),
+      loadOr404<Loader>("/api/v1/games?new=1&ps=12", { signal: request.signal }),
+      ...topTags.map(c => loadOr404<Loader>(`/api/v1/games?tag=${encodeURIComponent(c.tag)}&sort=plays&ps=12`, { signal: request.signal })),
+    ]);
+    return cachedPage(60, {
+      data: {
+        ...data,
+        query,
+        home: {
+          hot: hot.games, fresh: fresh.games,
+          sections: topTags.map((c, i) => ({ tag: c.tag, games: sections[i]?.games ?? [] })).filter(s => s.games.length >= 4),
+        },
+      },
+    });
+  }
   return cachedPage(60, { data: { ...data, query } });
 }
 
@@ -157,6 +185,31 @@ function LobbyCard({ game }: { game: GamesCatalogRow }) {
   );
 }
 
+/** 横滑分区（sgames 的 list-section/slider）：标题可点、See all 尾牌、左右箭头滚动。 */
+function SectionRow({ title, href, games }: { title: string; href: string; games: GamesCatalogRow[] }) {
+  const track = useRef<HTMLDivElement>(null);
+  const scroll = (dir: 1 | -1) => track.current?.scrollBy({ left: dir * 640, behavior: "smooth" });
+  return (
+    <section className="mt-8" aria-label={title}>
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold">
+          <a href={href} className="hover:text-accent">{title} <span aria-hidden>›</span></a>
+        </h2>
+        <div className="flex gap-1.5">
+          <button type="button" onClick={() => scroll(-1)} aria-label="向左滚动" className="h-8 w-8 rounded-control border border-line bg-white text-ink-2 hover:bg-line/40">‹</button>
+          <button type="button" onClick={() => scroll(1)} aria-label="向右滚动" className="h-8 w-8 rounded-control border border-line bg-white text-ink-2 hover:bg-line/40">›</button>
+        </div>
+      </div>
+      <div ref={track} className="mt-3 flex snap-x gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {games.map(g => <span key={g.platform + ":" + g.slug} className="w-56 shrink-0 snap-start"><LobbyCard game={g} /></span>)}
+        <a href={href} className="flex w-40 shrink-0 snap-start items-center justify-center rounded-xl border border-dashed border-line text-sm font-semibold text-ink-2 hover:border-accent hover:text-accent">
+          查看全部 {title} ›
+        </a>
+      </div>
+    </section>
+  );
+}
+
 export default function Library() {
   const { data } = useLoaderData<typeof loader>();
   const activePlatform = data.query.platform ?? "";
@@ -166,6 +219,38 @@ export default function Library() {
   const activeTag = data.query.tag ?? "";
   const pages = Math.max(1, Math.ceil(data.total / data.ps));
   const page = Math.min(data.page, pages);
+
+  // 门户首页模式：无筛选时按 sgames 首页结构展示分区横滑行（热门 / 新品 / 分类）。
+  if (data.home) {
+    return (
+      <main className="mx-auto max-w-[1300px] px-4 py-8">
+        <div className="flex gap-6">
+          <aside className="hidden w-44 shrink-0 md:block" aria-label="分类侧栏">
+            <CategoryNav activeQ={activeQ} activePlatform={activePlatform} activeSort={activeSort} activeNew={activeNew} activeTag={activeTag} tagCounts={data.tagCounts} />
+          </aside>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-black">游戏大厅</h1>
+            <p className="mt-1 text-sm text-ink-3">{data.total} 款 H5 小游戏，来自 7 个平台的热门榜单——点卡片直接开玩。</p>
+
+            <form action="/library" method="get" className="mt-5 flex gap-2" role="search">
+              <input type="search" name="q" defaultValue={activeQ} placeholder="搜索游戏名称…" className="h-10 flex-1 rounded-control border border-line bg-white px-4 text-sm outline-none focus:border-accent" />
+              <button type="submit" className="h-10 rounded-control bg-accent px-5 text-sm font-bold text-white hover:opacity-90">搜索</button>
+            </form>
+
+            <div className="mt-3 md:hidden">
+              <CategoryNav activeQ={activeQ} activePlatform={activePlatform} activeSort={activeSort} activeNew={activeNew} activeTag={activeTag} tagCounts={data.tagCounts} />
+            </div>
+
+            <SectionRow title="热门游玩" href="/library?sort=plays" games={data.home.hot} />
+            <SectionRow title="新游戏" href="/library?new=1" games={data.home.fresh} />
+            {data.home.sections.map(s => (
+              <SectionRow key={s.tag} title={`${TAG_LABEL[s.tag] ?? s.tag}游戏`} href={`/library?tag=${encodeURIComponent(s.tag)}`} games={s.games} />
+            ))}
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto max-w-[1300px] px-4 py-8">
