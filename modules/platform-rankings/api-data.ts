@@ -100,6 +100,11 @@ export async function loadRankingsPage(): Promise<RankingsPage | null> {
   return { platform, capturedAt, boards: views, history };
 }
 
+/** 平台的中文展示名（游戏库/大厅的筛选 chips 与卡片来源标签用）。 */
+export const PLATFORM_LABEL: Record<string, string> = {
+  playgama: "Playgama", itch: "itch.io", poki: "Poki", crazygames: "CrazyGames", bilibili_btoy: "B站 BToy", studioziver: "Studio Ziver", gamestats: "GameStats 行业榜",
+};
+
 export interface GamesCatalogRow {
   platform: string;
   slug: string;

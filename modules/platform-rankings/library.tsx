@@ -4,7 +4,7 @@ import { redirect } from "react-router";
 import { useRef } from "react";
 import { useLoaderData } from "react-router";
 import type { Route } from "./+types/library";
-import type { GamesCatalogRow } from "@aihot/platform-rankings/api-data";
+import { PLATFORM_LABEL, type GamesCatalogRow } from "@aihot/platform-rankings/api-data";
 import { cachedPage, loadOr404 } from "@aihot/web/lib/api.server";
 
 export { pageHeaders as headers } from "@aihot/web/lib/api.server";
@@ -83,10 +83,6 @@ export function meta() {
     { name: "description", content: "H5 小游戏大厅：各平台热门游戏一网打尽，按平台浏览或搜索直达。" },
   ];
 }
-
-const PLATFORM_LABEL: Record<string, string> = {
-  playgama: "Playgama", itch: "itch.io", poki: "Poki", crazygames: "CrazyGames", bilibili_btoy: "B站 BToy", studioziver: "Studio Ziver",
-};
 
 function chipHref(query: { platform?: string; q?: string; sort?: string; new?: string }, page?: number): string {
   const sp = new URLSearchParams();

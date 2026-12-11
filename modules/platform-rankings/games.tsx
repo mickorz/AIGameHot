@@ -1,7 +1,7 @@
 // /games：游戏库大全——全部已采集游戏实体的封面墙，支持平台筛选与名称搜索。
 import { useLoaderData } from "react-router";
 import type { Route } from "./+types/games";
-import type { GamesCatalogRow } from "@aihot/platform-rankings/api-data";
+import { PLATFORM_LABEL, type GamesCatalogRow } from "@aihot/platform-rankings/api-data";
 import { cachedPage, loadOr404 } from "@aihot/web/lib/api.server";
 
 export { pageHeaders as headers } from "@aihot/web/lib/api.server";
@@ -28,14 +28,6 @@ export function meta() {
     { name: "description", content: "各 H5 游戏平台榜单上的全部游戏：封面、游玩次数、在榜天数与当前排名。" },
   ];
 }
-
-const PLATFORM_LABEL: Record<string, string> = {
-  playgama: "Playgama",
-  poki: "Poki",
-  crazygames: "CrazyGames",
-  itch: "itch.io",
-  bilibili_btoy: "B站 BToy",
-};
 
 function chipHref(query: { platform?: string; q?: string }, page?: number): string {
   const sp = new URLSearchParams();

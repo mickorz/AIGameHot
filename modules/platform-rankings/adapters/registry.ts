@@ -5,6 +5,7 @@ import { captureItchBoards, ITCH_DEFAULT_BOARDS, ITCH_PLATFORM } from "./itch.ts
 import { capturePokiBoards, POKI_DEFAULT_BOARDS, POKI_PLATFORM } from "./poki.ts";
 import { captureCrazygamesBoards, CRAZYGAMES_DEFAULT_BOARDS, CRAZYGAMES_PLATFORM } from "./crazygames.ts";
 import { captureStudioziverBoards, STUDIOZIVER_DEFAULT_BOARDS, STUDIOZIVER_PLATFORM } from "./studioziver.ts";
+import { captureGamestatsBoards, GAMESTATS_DEFAULT_BOARDS, GAMESTATS_PLATFORM } from "./gamestats.ts";
 import { captureBtoyBoards, BTOY_DEFAULT_BOARDS, BTOY_PLATFORM } from "./btoy.ts";
 import type { BoardCapture } from "../types.ts";
 
@@ -19,6 +20,7 @@ export const ADAPTER_DEFAULT_BOARDS: Array<{ adapter: string; platform: string; 
   { adapter: "crazygames_hot", platform: CRAZYGAMES_PLATFORM, boards: CRAZYGAMES_DEFAULT_BOARDS, enabled: true },
   { adapter: "btoy_plaza", platform: BTOY_PLATFORM, boards: BTOY_DEFAULT_BOARDS, enabled: true },
   { adapter: "studioziver_daily", platform: STUDIOZIVER_PLATFORM, boards: STUDIOZIVER_DEFAULT_BOARDS, enabled: true },
+  { adapter: "gamestats_home", platform: GAMESTATS_PLATFORM, boards: GAMESTATS_DEFAULT_BOARDS, enabled: true },
 ];
 
 export async function captureByAdapter(adapter: string, boards: BoardRow[]): Promise<BoardCapture> {
@@ -34,6 +36,10 @@ export async function captureByAdapter(adapter: string, boards: BoardRow[]): Pro
   if (adapter === "crazygames_hot") {
     if (!boards.some(b => b.board_key === "hot")) throw new Error("crazygames_hot: no boards configured");
     return captureCrazygamesBoards();
+  }
+  if (adapter === "gamestats_home") {
+    if (!boards.some(b => b.board_key === "featured")) throw new Error("gamestats_home: no boards configured");
+    return captureGamestatsBoards();
   }
   if (adapter === "studioziver_daily") {
     if (!boards.some(b => b.board_key === "daily_games")) throw new Error("studioziver_daily: no boards configured");

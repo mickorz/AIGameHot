@@ -109,6 +109,7 @@ function BoardSection({ board, history }: { board: RankingsPage["boards"][number
       {needsBiliNotice && (
         <p className="mt-2 text-xs text-ink-3">B 站小游戏需在 B 站客户端或站内环境游玩：直接打开游戏页可能无法加载，可从 B 站 Toy 广场（bilibili.com/h5/btoy/square）站内进入。</p>
       )}
+      <p className="mt-2 text-xs text-ink-3">GameStats 板块数据来自 <a href="https://gamestats.appbrain.com/" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">AppBrain Game Stats</a> 的行业聚合（15 个网页游戏门户的每日公开统计），仅作行业参考。</p>
       <div className="mt-3 overflow-hidden rounded-lg border border-line bg-white">
         {entries.map(e => (
           <a
