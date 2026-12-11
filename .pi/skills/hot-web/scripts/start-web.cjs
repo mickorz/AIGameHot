@@ -14,7 +14,7 @@ const IS_WIN = process.platform === 'win32';
 
 const API_PORT = Number(process.env.HOT_API_PORT || 8301);
 const WEB_PORT = Number(process.env.HOT_WEB_PORT || 8300);
-const WEB_HOST = 'web.aigamehot.localhost';
+const WEB_HOST = 'aigamehot.localhost';
 
 const die = (msg) => {
   console.error(`[hot-web] ${msg}`);
@@ -129,8 +129,8 @@ async function start(argv) {
   const apiLog = fs.openSync(path.join(STATE_DIR, 'api.log'), 'a');
   const webLog = fs.openSync(path.join(STATE_DIR, 'web.log'), 'a');
   const api = spawn('node', ['--env-file=.env', 'apps/api/src/main.ts'], { ...spawnOpts, stdio: ['ignore', apiLog, apiLog] });
-  // Web 经 portless 代理到 8300（https://web.aigamehot.localhost）；stdout 日志进文件
-  const web = spawn('portless', [WEB_HOST, '--app-port', String(WEB_PORT), 'node', '--env-file=.env', 'apps/web/server.ts'], {
+  // Web 经 portless 代理到 8300（https://aigamehot.localhost）；stdout 日志进文件
+  const web = spawn('portless', ['aigamehot', '--app-port', String(WEB_PORT), 'node', '--env-file=.env', 'apps/web/server.ts'], {
     cwd: ROOT, env: { ...process.env, PORTLESS_QUIET: '1' }, stdio: ['ignore', webLog, webLog], detached: true,
     shell: IS_WIN,
   });

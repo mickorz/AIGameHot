@@ -30,13 +30,13 @@ node .pi/skills/hot-web/scripts/start-web.cjs --no-open  # 启动但不弹浏览
 - 缺 `.env` 或缺 `node_modules`：直接报错提示先准备，不手搓
 - 状态文件里有残留实例（`.data/services.json`）：先按 pid 清理再启动
 - 启动后逐个等就绪（API `/api/health` 可达、Web 域名 HTTP 可达），任一未就绪就打印日志尾巴并失败
-- Web 地址是 `https://web.aigamehot.localhost`（portless 代理 + 本地 https），启动后以输出为准
+- Web 地址是 `https://aigamehot.localhost`（portless 代理 + 本地 https），启动后以输出为准
 
 ## 验收
 
 - 输出「已启动」与 Web 地址
 - `curl -s http://127.0.0.1:8301/api/health` 返回 `{"ok":true,"db":"ok",...}`（db 非 ok 说明数据库 Docker 容器 `aigamehot-db` 没起，`docker start aigamehot-db` 后等几秒自动恢复）
-- `curl -sk -o /dev/null -w '%{http_code}' https://web.aigamehot.localhost/` 返回 200
+- `curl -sk -o /dev/null -w '%{http_code}' https://aigamehot.localhost/` 返回 200
 - 浏览器已打开站点首页
 
 任一不满足就报失败，不要说「应该已经起来了」。

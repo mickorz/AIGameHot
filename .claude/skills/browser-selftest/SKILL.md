@@ -59,7 +59,7 @@ node --env-file=.env apps/api/src/main.ts > dev-examples/api-dev.log 2>&1 &     
 node --env-file=.env apps/worker/src/main.ts > dev-examples/worker-dev.log 2>&1 & # 采集/精选任务
 PORTLESS_QUIET=1 portless web.aigamehot --app-port 8300 node --env-file=.env apps/web/server.ts > dev-examples/web-portless.log 2>&1 &
 sleep 6
-curl -sk -o /dev/null -m 10 -w "%{http_code}\n" https://web.aigamehot.localhost/   # 探活，期望 200
+curl -sk -o /dev/null -m 10 -w "%{http_code}\n" https://aigamehot.localhost/   # 探活，期望 200
 ```
 
 注意：**watch 服务重启后浏览器仍持旧 HTML**——截图与断言前先刷新页面。
@@ -72,7 +72,7 @@ curl 传含中文的 JSON body 必须用文件（`--data-binary @file`）。
 
 ### 3. 打开页面（先确认 URL）
 
-被测入口是 `https://web.aigamehot.localhost`（portless 域名；不再用 localhost:端口 直连）。
+被测入口是 `https://aigamehot.localhost`（portless 域名；不再用 localhost:端口 直连）。
 按 `ego-browser skill` 输出的打开/导航命令访问目标页面，打开后先确认落在目标页
 （应用可能恢复上次会话），被劫持则按指南用不触发整页刷新的方式改回目标路由。
 
@@ -115,7 +115,7 @@ dev-examples/<主题>-shots/01-场景.png
 |---|---|
 | `ego-browser` 命令不存在 | 未安装/未 onboarding：见第一节前置，引导用户安装 |
 | `skill` 未知命令 | `ego-browser upgrade`，之后重跑 `ego-browser skill` |
-| localhost:端口 直连随机 302 | portless 接管端口属正常机制：一律用 `https://web.aigamehot.localhost` |
+| localhost:端口 直连随机 302 | portless 接管端口属正常机制：一律用 `https://aigamehot.localhost` |
 | 证书警告 | `portless trust` 重装本地 CA；浏览器重启后再试 |
 | wait 超时 | 先快照看实际状态；`get url` 确认没被劫持到别的页 |
 | 页面行为是旧代码 | 服务没重启 / 浏览器持旧 HTML：重启服务；截图前先刷新 |
