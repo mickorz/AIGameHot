@@ -43,6 +43,8 @@ export const rankingsWebModule = defineWebModule({
         label: L("游戏大厅", "Game lobby"),
         icon: p => <IconChart {...p} />,
         covers: ["/library"],
+        // 大厅首页的 client 导航在部分环境下挂起（.data 流式响应与 prefetch 缓存交互），整页加载保可达。
+        reloadDocument: true,
       },
       {
         to: "/rankings",

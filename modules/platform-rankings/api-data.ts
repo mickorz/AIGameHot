@@ -100,6 +100,8 @@ export async function loadRankingsPage(): Promise<RankingsPage | null> {
   return { platform, capturedAt, boards: views, history };
 }
 
+import { loadGameTagCounts } from "./tags.ts";
+
 /** 平台的中文展示名（游戏库/大厅的筛选 chips 与卡片来源标签用）。 */
 export const PLATFORM_LABEL: Record<string, string> = {
   playgama: "Playgama", itch: "itch.io", poki: "Poki", crazygames: "CrazyGames", bilibili_btoy: "B站 BToy", studioziver: "Studio Ziver", gamestats: "GameStats 行业榜", gamepix: "GamePix", coolmath: "Coolmath Games",
@@ -272,4 +274,36 @@ export async function loadRelatedGames(platform: string, slug: string, tags: str
     platform: r.platform, slug: r.slug, name: r.name, cover: r.cover_url, url: r.url, tags: r.tags ?? [],
     currentRank: r.current_rank, bestRank: r.best_rank, daysOnBoard: Number(r.days_on_board), playCount: r.play_count, lastSeen: r.last_seen,
   }));
+}
+
+/** 门户首页分区：热门 12 + 新品 12 + 游戏数最多的前 8 个标签各 12 款（服务端一次集齐，避免客户端多次往返）。 */
+export async function loadHomeSections(): Promise<{
+  hot: GamePortalRow[];
+  fresh: GamePortalRow[];
+  platforms: Array<{ platform: string; games: number }>;
+  total: number;
+  tagCounts: Array<{ tag: string; games: number }>;
+  sections: Array<{ tag: string; games: GamePortalRow[] }>;
+}> {
+  const [hot, fresh, tagCounts, platforms, totalRow] = await Promise.all([
+    loadGamesCatalog({ sort: "plays", ps: 12 }),
+    loadGamesCatalog({ newOnly: true, ps: 12 }),
+    loadGameTagCounts(),
+    loadGamePlatforms(),
+    loadGamesCatalog({ ps: 1 }),
+  ]);
+  const total = totalRow.total;
+  const topTags = tagCounts.filter(c => c.games >= 4).slice(0, 8);
+  const sections = await Promise.all(topTags.map(async c => ({
+    tag: c.tag,
+    games: (await loadGamesCatalog({ tag: c.tag, sort: "plays", ps: 12 })).games,
+  })));
+  return {
+    hot: hot.games,
+    fresh: fresh.games,
+    platforms,
+    total,
+    tagCounts,
+    sections: sections.filter(s => s.games.length >= 4).map(s => ({ tag: s.tag, games: s.games })),
+  };
 }

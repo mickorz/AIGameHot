@@ -37,7 +37,8 @@ export function IntentLink({ onPointerDown, onTouchStart, onTouchMove, onTouchEn
     onTouchMove={(e) => { onTouchMove?.(e); cancel(); }}
     onTouchEnd={(e) => { onTouchEnd?.(e); cancel(); }}
     onTouchCancel={(e) => { onTouchCancel?.(e); cancel(); }}
-  />{pressedOn === location.key && <PressedPrefetch to={props.to} />}</>;
+  />{/* press-prefetch 暂停：流式 .data 的 prefetch 在部分环境挂起导致后续导航卡死（2026-12-11 排查）。恢复前先验证链路。 */}
+  {false && pressedOn === location.key && <PressedPrefetch to={props.to} />}</>;
 }
 
 function PressedPrefetch({ to }: Pick<LinkProps, "to">) {

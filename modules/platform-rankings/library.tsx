@@ -52,28 +52,15 @@ export async function loader({ request }: Route.LoaderArgs) {
     throw redirect(game.url, { status: 302 });
   }
   const sp = new URLSearchParams(url.searchParams);
-  const data = await loadOr404<Loader>(`/api/v1/games?${sp.toString()}`, { signal: request.signal });
   // 门户首页模式：无任何筛选时，像 sgames 首页那样按分区展示（热门 / 新品 / 各分类横滑行）。
+  // 分区数据走单一端点（服务端内部集齐），失败时降级为普通网格页而不是报错。
   const isHome = !query.platform && !query.q && !query.sort && !query.new && !query.tag;
   if (isHome) {
-    const { tagCounts: counts } = data as Loader;
-    const topTags = counts.filter(c => c.games >= 4).slice(0, 8);
-    const [hot, fresh, ...sections] = await Promise.all([
-      loadOr404<Loader>("/api/v1/games?sort=plays&ps=12", { signal: request.signal }),
-      loadOr404<Loader>("/api/v1/games?new=1&ps=12", { signal: request.signal }),
-      ...topTags.map(c => loadOr404<Loader>(`/api/v1/games?tag=${encodeURIComponent(c.tag)}&sort=plays&ps=12`, { signal: request.signal })),
-    ]);
-    return cachedPage(60, {
-      data: {
-        ...data,
-        query,
-        home: {
-          hot: hot.games, fresh: fresh.games,
-          sections: topTags.map((c, i) => ({ tag: c.tag, games: sections[i]?.games ?? [] })).filter(s => s.games.length >= 4),
-        },
-      },
-    });
+    const home = await loadOr404<NonNullable<Loader["home"]>>("/api/v1/games/home-sections", { signal: request.signal })
+      .catch(() => undefined);
+    if (home) return cachedPage(60, { data: { total: home.total, page: 1, ps: 12, platforms: home.platforms, tagCounts: home.tagCounts, games: home.hot, query, home } });
   }
+  const data = await loadOr404<Loader>(`/api/v1/games?${sp.toString()}`, { signal: request.signal });
   return cachedPage(60, { data: { ...data, query } });
 }
 

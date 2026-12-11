@@ -133,7 +133,9 @@ function pageResponse(req: import("node:http").IncomingMessage, res: import("nod
       res.setHeader("Cache-Control", seconds > 0
         ? `public, max-age=${Math.min(seconds, BROWSER_MAX_SECONDS)}, s-maxage=${seconds}, must-revalidate`
         : "no-cache");
-      if (seconds > 0 && req.method === "GET") return holdForValidation(req, res, status, writeHead);
+      // React Router 的单 fetch（.data）需要完整 turbo-stream 体：304 空体会让 client 导航挂起，
+      // 所以 304 验证只对文档请求做（数据请求直接 200，交给 Cache-Control 的浏览器缓存）。
+      if (seconds > 0 && req.method === "GET" && !url.pathname.endsWith(".data")) return holdForValidation(req, res, status, writeHead);
     }
     return typeof messageOrHeaders === "string" ? writeHead(status, messageOrHeaders) : writeHead(status);
   }) as typeof res.writeHead;

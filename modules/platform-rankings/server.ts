@@ -83,6 +83,11 @@ export const rankingsServerModule = defineServerModule({
       const [platforms, tagCounts] = await Promise.all([loadGamePlatforms(), loadGameTagCounts()]);
       return reply.header("Cache-Control", "public, max-age=60, s-maxage=300").send({ ...data, platforms, tagCounts });
     });
+    app.get("/api/v1/games/home-sections", async (_req, reply) => {
+      const { loadHomeSections } = await import("./api-data.ts");
+      const sections = await loadHomeSections();
+      return reply.header("Cache-Control", "public, max-age=120, s-maxage=300").send(sections);
+    });
     app.get("/api/v1/games/:platform/:slug", async (req, reply) => {
       const { platform, slug } = req.params as { platform: string; slug: string };
       const { loadGameDetail, loadRelatedGames } = await import("./api-data.ts");

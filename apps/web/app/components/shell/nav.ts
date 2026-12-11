@@ -18,6 +18,8 @@ export interface NavItem {
   covers?: string[];
   /** Shows the unread dot while the changelog has news. */
   changelog?: boolean;
+  /** Bypasses the client router: a full document load (for pages whose client navigation misbehaves). */
+  reloadDocument?: boolean;
 }
 
 /** A sidebar section; one without a title sits apart by a line (the last one: "更多" there would name the 更多 menu below it). */
