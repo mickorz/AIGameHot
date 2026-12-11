@@ -83,6 +83,14 @@ export const rankingsServerModule = defineServerModule({
       const [platforms, tagCounts] = await Promise.all([loadGamePlatforms(), loadGameTagCounts()]);
       return reply.header("Cache-Control", "public, max-age=60, s-maxage=300").send({ ...data, platforms, tagCounts });
     });
+    app.get("/api/v1/games/:platform/:slug", async (req, reply) => {
+      const { platform, slug } = req.params as { platform: string; slug: string };
+      const { loadGameDetail, loadRelatedGames } = await import("./api-data.ts");
+      const detail = await loadGameDetail(platform, decodeURIComponent(slug));
+      if (!detail) return reply.code(404).send({ error: "game not found" });
+      const related = await loadRelatedGames(platform, slug, detail.game.tags.filter(x => x !== "none"));
+      return reply.header("Cache-Control", "public, max-age=120, s-maxage=300").send({ ...detail, related });
+    });
     // 榜单 RSS：每榜每日一条（Top 10 与变化摘要）。
     app.get("/feed/rankings.xml", async (_req, reply) => {
       const xml = await rankingsFeedXml();

@@ -3264,6 +3264,17 @@
         }
       }
     },
+    "/api/v1/games/{platform}/{slug}": {
+      "get": {
+        "summary": "游戏详情",
+        "description": "单个游戏在各 H5 门户的热度与排名（同名精确匹配聚合），含相关游戏（共享分类标签）。",
+        "parameters": [
+          { "name": "platform", "in": "path", "required": true, "schema": { "type": "string" }, "description": "门户标识" },
+          { "name": "slug", "in": "path", "required": true, "schema": { "type": "string" }, "description": "门户内游戏标识" }
+        ],
+        "responses": { "200": { "description": "游戏详情" }, "404": { "description": "游戏不存在" } }
+      }
+    },
     "/api/v1/watch": {
       "get": {
         "summary": "Game Watch 游戏雷达",

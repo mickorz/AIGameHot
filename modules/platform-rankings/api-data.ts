@@ -102,7 +102,7 @@ export async function loadRankingsPage(): Promise<RankingsPage | null> {
 
 /** 平台的中文展示名（游戏库/大厅的筛选 chips 与卡片来源标签用）。 */
 export const PLATFORM_LABEL: Record<string, string> = {
-  playgama: "Playgama", itch: "itch.io", poki: "Poki", crazygames: "CrazyGames", bilibili_btoy: "B站 BToy", studioziver: "Studio Ziver", gamestats: "GameStats 行业榜",
+  playgama: "Playgama", itch: "itch.io", poki: "Poki", crazygames: "CrazyGames", bilibili_btoy: "B站 BToy", studioziver: "Studio Ziver", gamestats: "GameStats 行业榜", gamepix: "GamePix", coolmath: "Coolmath Games",
 };
 
 export interface GamesCatalogRow {
@@ -200,4 +200,76 @@ export async function loadGamePlatforms(): Promise<Array<{ platform: string; gam
     JOIN ranking_snapshots s ON s.id = e.snapshot_id AND s.status = 'success'
     JOIN ranking_boards b ON b.id = s.board_id
     GROUP BY 1 ORDER BY 2 DESC`;
+}
+
+/** 游戏详情页的一行门户数据（同一游戏在多个门户各一行）。 */
+export interface GamePortalRow {
+  platform: string;
+  slug: string;
+  name: string;
+  cover: string | null;
+  url: string | null;
+  tags: string[];
+  currentRank: number | null;
+  bestRank: number | null;
+  daysOnBoard: number;
+  playCount: string | null;
+  lastSeen: string | null;
+}
+
+/**
+ * 游戏详情：主游戏 + 同名游戏在各门户的出现（名称精确匹配聚合，宁拆勿合）。
+ * 返回 null 表示 platform+slug 不存在。
+ */
+export async function loadGameDetail(platform: string, slug: string): Promise<{ game: GamePortalRow; portals: GamePortalRow[] } | null> {
+  const rows = await sql<{
+    platform: string; slug: string; name: string; cover_url: string | null; url: string | null; tags: string[];
+    current_rank: number | null; best_rank: number | null; days_on_board: number; play_count: string | null; last_seen: string | null;
+  }[]>
+    `SELECT g.platform, g.external_id AS slug, g.name, g.cover_url, g.url, g.tags,
+      (array_agg(e.rank ORDER BY s.capture_date DESC, s.created_at DESC))[1] AS current_rank,
+      min(e.rank) AS best_rank,
+      count(DISTINCT s.capture_date) AS days_on_board,
+      (array_agg(e.metrics->>'playCount' ORDER BY s.capture_date DESC, s.created_at DESC) FILTER (WHERE e.metrics->>'playCount' IS NOT NULL))[1] AS play_count,
+      max(s.capture_date)::text AS last_seen
+    FROM platform_games g
+    LEFT JOIN ranking_entries e ON e.game_id = g.id
+    LEFT JOIN ranking_snapshots s ON s.id = e.snapshot_id AND s.status = 'success'
+    WHERE lower(btrim(g.name)) = (SELECT lower(btrim(name)) FROM platform_games WHERE platform = ${platform} AND external_id = ${slug})
+    GROUP BY g.id, g.platform, g.external_id, g.name, g.cover_url, g.url, g.tags
+    ORDER BY g.platform`;
+  if (rows.length === 0) return null;
+  const toRow = (r: (typeof rows)[number]): GamePortalRow => ({
+    platform: r.platform, slug: r.slug, name: r.name, cover: r.cover_url, url: r.url, tags: r.tags ?? [],
+    currentRank: r.current_rank, bestRank: r.best_rank, daysOnBoard: Number(r.days_on_board), playCount: r.play_count, lastSeen: r.last_seen,
+  });
+  const game = rows.find(r => r.platform === platform && r.slug === slug);
+  if (!game) return null;
+  return { game: toRow(game), portals: rows.map(toRow) };
+}
+
+/** 相关游戏：与指定标签集相交的其他游戏，按游玩次数排序。 */
+export async function loadRelatedGames(platform: string, slug: string, tags: string[], limit = 8): Promise<GamePortalRow[]> {
+  if (tags.length === 0) return [];
+  const rows = await sql<{
+    platform: string; slug: string; name: string; cover_url: string | null; url: string | null; tags: string[];
+    current_rank: number | null; best_rank: number | null; days_on_board: number; play_count: string | null; last_seen: string | null;
+  }[]>
+    `SELECT g.platform, g.external_id AS slug, g.name, g.cover_url, g.url, g.tags,
+      (array_agg(e.rank ORDER BY s.capture_date DESC, s.created_at DESC))[1] AS current_rank,
+      min(e.rank) AS best_rank,
+      count(DISTINCT s.capture_date) AS days_on_board,
+      (array_agg(e.metrics->>'playCount' ORDER BY s.capture_date DESC, s.created_at DESC) FILTER (WHERE e.metrics->>'playCount' IS NOT NULL))[1] AS play_count,
+      max(s.capture_date)::text AS last_seen
+    FROM platform_games g
+    LEFT JOIN ranking_entries e ON e.game_id = g.id
+    LEFT JOIN ranking_snapshots s ON s.id = e.snapshot_id AND s.status = 'success'
+    WHERE g.tags && ${tags}::text[] AND NOT (g.platform = ${platform} AND g.external_id = ${slug})
+    GROUP BY g.id, g.platform, g.external_id, g.name, g.cover_url, g.url, g.tags
+    ORDER BY NULLIF(regexp_replace(max(e.metrics->>'playCount'), '[^0-9]', '', 'g'), '')::bigint DESC NULLS LAST
+    LIMIT ${limit}`;
+  return rows.map(r => ({
+    platform: r.platform, slug: r.slug, name: r.name, cover: r.cover_url, url: r.url, tags: r.tags ?? [],
+    currentRank: r.current_rank, bestRank: r.best_rank, daysOnBoard: Number(r.days_on_board), playCount: r.play_count, lastSeen: r.last_seen,
+  }));
 }

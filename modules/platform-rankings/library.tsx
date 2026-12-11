@@ -154,11 +154,9 @@ function LobbyCard({ game }: { game: GamesCatalogRow }) {
   const isNew = game.daysOnBoard <= 7;
   return (
     <a
-      href={game.url ?? undefined}
-      target="_blank"
-      rel="noopener noreferrer"
+      href={`/library/game/${game.platform}/${game.slug}`}
       className="group relative block overflow-hidden rounded-xl border border-line bg-white transition-transform hover:-translate-y-0.5 hover:shadow-lg"
-      title={game.url ? `打开 ${game.name}` : undefined}
+      title={`${game.name} 详情`}
     >
       {game.cover ? (
         <img src={game.cover} alt={game.name} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover" />
