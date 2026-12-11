@@ -35,3 +35,5 @@ thirdparties/sgames/
 dev-examples/playgama-rankings-poc/out/
 dev-examples/playgama-rankings-poc/samples/
 dev-examples/playgama-rankings-poc/rankings.html
+dev-examples/_gp-*.mjs
+dev-examples/_cm-*.mjs
