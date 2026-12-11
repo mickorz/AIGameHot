@@ -10,9 +10,11 @@ export const GAMEPIX_DEFAULT_BOARDS: Record<string, { title: string }> = {
   new: { title: "GamePix 新游戏" },
 };
 
-const extract = (url: string) => `const task = await taskSpace("aigamehot rankings capture: gamepix");
+/** 生成 ego-browser 提取脚本（导出便于测试与调试）。 */
+export const extractGamepixScript = (url: string) => `const GAMEPIX_URL = "${url}";
+const task = await taskSpace("aigamehot rankings capture: gamepix");
 const page = task.page("p1");
-try { await page.goto("${url}", { timeout: 45000 }); } catch (e) {}
+try { await page.goto(GAMEPIX_URL, { timeout: 45000 }); } catch (e) {}
 await page.waitForLoadState();
 try { await page.waitForSelector("a[href*=\\"/play/\\"]", { timeout: 20000 }); } catch {}
 await page.waitForTimeout(3000);
@@ -20,7 +22,8 @@ const games = await page.evaluate(() => {
   const seen = new Set();
   const out = [];
   for (const a of document.querySelectorAll("a[href*=\\"/play/\\"]")) {
-    const slug = (a.getAttribute("href") || "").split("/play/")[1]?.replace(/\/$/, "");
+    const raw = (a.getAttribute("href") || "").split("/play/")[1] ?? "";
+    const slug = raw.endsWith("/") ? raw.slice(0, -1) : raw;
     if (!slug || seen.has(slug)) continue;
     seen.add(slug);
     const img = a.querySelector("img");
@@ -36,7 +39,7 @@ console.log(JSON.stringify(games));`;
 export async function captureGamepixBoards(): Promise<BoardCapture> {
   const boards: Record<string, { slug: string; name: string; cover?: string }[]> = {};
   for (const [key, path] of [["trending", "https://www.gamepix.com/trending"], ["new", "https://www.gamepix.com/new"]] as const) {
-    const games = parseJsonArray(await runEgoScript(extract(path))) as Array<{ slug: string; name: string; cover?: string }>;
+    const games = parseJsonArray(await runEgoScript(extractGamepixScript(path))) as Array<{ slug: string; name: string; cover?: string }>;
     if (games.length) boards[key] = games;
   }
   if (!boards.trending && !boards.new) throw new Error("gamepix: no game links found");

@@ -1,7 +1,7 @@
 // Coolmath Games adapter：Cloudflare 防护（直抓 403），经 ego-browser 渲染后提取。
 // 首页两个区块：New This Week 与 Featured，卡片是绝对链接 /N-<slug>，名称在 img alt
 // （带 "Image loaded successfully: " 前缀要剥掉）。
-import { parseJsonArray, runEgoScript } from "../ego-render.ts";
+import { runEgoScript } from "../ego-render.ts";
 import type { BoardCapture, GameRankEntry } from "../types.ts";
 
 export const COOLMATH_PLATFORM = "coolmath";
@@ -12,9 +12,11 @@ export const COOLMATH_DEFAULT_BOARDS: Record<string, { title: string }> = {
 };
 
 const CM = "https://www.coolmathgames.com";
-const extract = `const task = await taskSpace("aigamehot rankings capture: coolmath");
+/** 生成 ego-browser 提取脚本（导出便于调试）。 */
+export const extractCoolmathScript = () => `const COOLMATH_HOME = "${CM}";
+const task = await taskSpace("aigamehot rankings capture: coolmath");
 const page = task.page("p1");
-try { await page.goto("${CM}/", { timeout: 45000 }); } catch (e) {}
+try { await page.goto(COOLMATH_HOME, { timeout: 45000 }); } catch (e) {}
 await page.waitForLoadState();
 await page.waitForTimeout(6000);
 const boards = await page.evaluate(() => {
@@ -25,13 +27,17 @@ const boards = await page.evaluate(() => {
     const seen = new Set();
     const out = [];
     for (const a of section.querySelectorAll("a[href]")) {
-      const m = /\/(\d+-[a-z0-9-]+)/.exec(a.getAttribute("href") || "");
-      if (!m || seen.has(m[1])) continue;
-      seen.add(m[1]);
+      const path = a.pathname || "";
+      const seg = path.split("/")[1] || "";
+      const head = seg.split("-")[0];
+      const isNumericId = head.length > 0 && [...head].every(ch => ch >= "0" && ch <= "9");
+      const slug = isNumericId && seg.includes("-") ? seg : null;
+      if (!slug || seen.has(slug)) continue;
+      seen.add(slug);
       const img = a.querySelector("img");
       const name = (img?.getAttribute("alt") || a.textContent || "").trim().replace(/^Image loaded successfully: /, "").slice(0, 120);
       if (!name) continue;
-      out.push({ slug: m[1], name, cover: img?.getAttribute("src") });
+      out.push({ slug, name, cover: img?.getAttribute("src") });
     }
     return out;
   };
@@ -41,7 +47,12 @@ await task.finish({ keep: [] });
 console.log(JSON.stringify(boards));`;
 
 export async function captureCoolmathBoards(): Promise<BoardCapture> {
-  const raw = parseJsonArray(await runEgoScript(extract)) as unknown as Record<string, Array<{ slug: string; name: string; cover?: string }>>;
+  const raw = await (async () => {
+    const merged = await runEgoScript(extractCoolmathScript());
+    const begin = merged.indexOf('{"new"');
+    if (begin < 0) throw new Error(`coolmath: no JSON object in output: ${merged.slice(0, 200)}`);
+    return JSON.parse(merged.slice(begin)) as unknown as Record<string, Array<{ slug: string; name: string; cover?: string }>>;
+  })();
   const boards: Record<string, GameRankEntry[]> = {};
   for (const [key, games] of Object.entries(raw)) {
     if (!games?.length) continue;
