@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "xshell": {
+      "command": "node",
+      "args": [
+        "E:/WorkProjects/AIGameHot/thirdparties/xshell-mcp/dist/server.js"
+      ],
+      "env": {
+        "XSHELL_MCP_CONFIG": "E:/WorkProjects/AIGameHot/thirdparties/xshell-mcp/xshell-mcp.config.json"
+      },
+      "description": "Xshell 终端控制：列出在线会话、发送命令、读取屏幕（需在 Xshell 标签页运行 thirdparties/xshell-mcp/xshell/bridge.js 桥接脚本）"
+    }
+  }
+}
