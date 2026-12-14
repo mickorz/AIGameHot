@@ -23,3 +23,4 @@
 1. Submodule 只作为源码研究与方法论参考，不代表全部集成进最终产品；集成决策记录在 `dev-docs/research/`。
 2. 更新方式：本地目录用重新下载/克隆覆盖；Submodule 用 `git submodule update --remote <path>` 固定新 commit 并更新本表。
 3. 复用第三方代码前核对其 License 与版权声明；复用思想则把提炼后的内容写进本仓库自己的文档并标注来源。
+| REF-004 | xshell-mcp | https://github.com/2head1i/xshell-mcp | thirdparties/xshell-mcp（submodule，固定 709a5f5） | 709a5f59bc18a19feb8fb2237bef664d60717961 | 未声明（README/package.json 均无 License 条目） | 2026-12-11 | 只读参考，不修改、不复制代码（无 License 即默认版权保护） | X shell MCP 服务：研究其 MCP server 结构与 shell 工具封装方式，供本站 MCP 能力设计参考 |

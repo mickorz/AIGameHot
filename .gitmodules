@@ -6,3 +6,6 @@
 	path = thirdparties/ego-lite
 	url = https://github.com/citrolabs/ego-lite.git
 	branch = main
+[submodule "thirdparties/xshell-mcp"]
+	path = thirdparties/xshell-mcp
+	url = https://github.com/2head1i/xshell-mcp
