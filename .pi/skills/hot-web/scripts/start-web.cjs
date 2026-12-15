@@ -161,6 +161,8 @@ async function start(argv) {
   console.log(`  Web  ${url}`);
   if (withWorker) console.log('  Worker 定时任务运行中（采集/评分/推荐 cron）');
   console.log(`  停止：node .pi/skills/hot-web/scripts/start-web.js stop`);
+  // 子进程已 detached 独立运行；显式退出，避免宿主终端杀进程树时连带子进程
+  process.exit(0);
 }
 
 function stop() {
