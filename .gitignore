@@ -15,7 +15,7 @@ dist/
 .env
 .env.*
 !.env.example
-!.env.docker
+!.env.example
 .cache/
 .data/
 
@@ -39,3 +39,4 @@ dev-examples/playgama-rankings-poc/rankings.html
 dev-examples/_gp-*.mjs
 dev-examples/_cm-*.mjs
 thirdparties/xshell-mcp/xshell-mcp.config.json
+.env.docker
