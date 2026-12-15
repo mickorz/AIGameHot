@@ -17,6 +17,7 @@ COPY packages/backend/package.json packages/backend/
 COPY packages/contracts/package.json packages/contracts/
 COPY industry/package.json industry/
 COPY modules/platform-rankings/package.json modules/platform-rankings/
+COPY modules/game-watch/package.json modules/game-watch/
 COPY site/package.json site/
 RUN npm ci --no-audit --no-fund ${NPM_REGISTRY:+--registry=$NPM_REGISTRY}
 COPY . .
