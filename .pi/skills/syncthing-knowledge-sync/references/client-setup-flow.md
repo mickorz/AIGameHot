@@ -64,9 +64,33 @@ curl -s -X POST -H "X-API-Key: $KEY" -H "Content-Type: application/json" \
 
 ## Mac：syncthing-macos
 
-1. 从官方 releases 安装：`https://github.com/syncthing/syncthing-macos/releases`（走同一代理校验流程）。
-2. GUI 里读取设备 ID（或从其 config REST 取）。
-3. 配对步骤与 Windows 完全一致（下方共用流程），本地路径用 `~/Knowledge`。
+### 安装（终端全程可完成，无需点击 GUI）
+
+```bash
+# 1. 确认芯片架构选资产：Apple Silicon 用 arm64，Intel 用 x64
+uname -m
+# 2. 从官方 releases 下载（国内网络走同一 gh-proxy 代理 + 官方校验文件核对，见 pitfalls 第 1 节）
+#    资产形如 Syncthing-arm64.dmg / Syncthing-x64.dmg，清单见 releases API
+curl -L --max-time 300 -o /tmp/Syncthing.dmg \
+  "https://gh-proxy.com/https://github.com/syncthing/syncthing-macos/releases/download/<版本>/Syncthing-<arm64|x64>.dmg"
+# 3. 挂载、拷入应用程序、卸载、启动
+hdiutil attach /tmp/Syncthing.dmg
+cp -R "/Volumes/Syncthing/Syncthing.app" /Applications/
+hdiutil detach "/Volumes/Syncthing"
+open /Applications/Syncthing.app
+```
+
+首次启动 macOS 可能弹“未公证开发者”提示：系统设置 -> 隐私与安全性 -> 仍要打开（需用户点一次）。
+
+### 本机凭据与配置
+
+- API key 与配置：`~/Library/Application Support/Syncthing/config.xml`（与 Windows 的 data 目录不同）
+- GUI/API：`http://localhost:8384`（和 Windows 相同）
+- 设备 ID：`curl -s -H "X-API-Key: $KEY" http://localhost:8384/rest/config | grep -o '"deviceID": *"[^"]*"' | head -1`
+- 本地同步目录用 `~/Knowledge`；若目录已存在，先 `mkdir -p ~/Knowledge/.stfolder`
+- JSON 编辑：macOS 自带 python3，可直接 `python3 -c` 改 JSON，不需要 node/cygpath（那是 Windows Git Bash 的坑）
+
+配对步骤与 Windows 完全一致（下方共用流程），仅路径和 config 位置不同。首次配对后 Mac 从服务器拉全量约 1.3GB，视带宽需要几分钟到几十分钟。
 
 ## 配对：服务器端添加客户端设备并共享
 
